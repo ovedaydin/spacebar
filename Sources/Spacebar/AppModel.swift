@@ -1017,10 +1017,13 @@ final class AppModel: ObservableObject {
     private var storageChanges: Set<String> = []
     private var storageRescan = false
     private var storageChangeTask: Task<Void, Never>?
+    /// Changed folders are being measured. One batch at a time, so an older size never replaces a newer one.
+    private var remeasuringStorage = false
+    private var storageUpdateAllowed = Date.distantPast
     /// When the breakdown last updated itself from file-system changes.
     @Published private(set) var liveUpdatedAt: Date?
 
-    /// Watches the folders behind the breakdown. Changes are collected and applied every ~20 s
+    /// Watches the folders behind the breakdown. Changes are collected and applied every 20 s or more
     /// while Spacebar is active (and when it becomes active again).
     /// A full measurement is redone at least this often, even when changes could be replayed.
     static let fullMeasurementInterval: TimeInterval = 7 * 86400
@@ -1074,9 +1077,15 @@ final class AppModel: ObservableObject {
         if rescan { MeasurementMemo.shared.clear() } else { MeasurementMemo.shared.invalidate(changed) }
         storageChanges.formUnion(changed.map(StorageAnalyzer.displayPath))
         storageRescan = storageRescan || rescan
-        guard NSApp.isActive, storageChangeTask == nil, !catchingUpStorage else { return }
+        scheduleStorageUpdate()
+    }
+
+    /// Some folders are large and change all the time: after measuring for a while, pause ten times as long.
+    private func scheduleStorageUpdate() {
+        guard NSApp.isActive, storageChangeTask == nil, !catchingUpStorage, !remeasuringStorage else { return }
+        let delay = max(20, storageUpdateAllowed.timeIntervalSinceNow)
         storageChangeTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             self.storageChangeTask = nil
             self.applyStorageChanges()
         }
@@ -1104,8 +1113,9 @@ final class AppModel: ObservableObject {
 
     /// Re-measures only the folders that changed and updates their slices in place.
     func applyStorageChanges() {
-        guard !storageRunning, let storage, storage.complete,
+        guard !storageRunning, !remeasuringStorage, let storage, storage.complete,
               !storageChanges.isEmpty || storageRescan else { return }
+        guard storageUpdateAllowed <= Date() else { return scheduleStorageUpdate() }
         if storageRescan {
             storageRescan = false
             storageChanges = []
@@ -1134,10 +1144,14 @@ final class AppModel: ObservableObject {
         }
         let paths = Array(affected)
         let started = Date()
+        remeasuringStorage = true
         Task.detached(priority: .utility) {
             let sizes = BulkScanner().measure(paths.map { URL(fileURLWithPath: StorageAnalyzer.measurablePath($0)) }, cancel: nil)
             let free = VolumeSpace.home()?.free
             await MainActor.run {
+                self.remeasuringStorage = false
+                self.storageUpdateAllowed = Date().addingTimeInterval(Date().timeIntervalSince(started) * 10)
+                if !self.storageChanges.isEmpty { self.scheduleStorageUpdate() }
                 guard var current = self.storage, !self.storageRunning else { return }
                 current.update(folders: Dictionary(uniqueKeysWithValues: zip(paths, sizes.map(\.allocated))), free: free)
                 if let eventID { current.eventID = eventID }
