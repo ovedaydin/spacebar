@@ -119,13 +119,21 @@ enum FolderWalk {
         var active = 0
         ResourceBudget.onThreads { _ in
             let reader = FolderReader()
+            var visited = 0
             condition.lock()
             defer { condition.unlock() }
             while true {
+                visited += 1
+                if visited % 64 == 0 {
+                    // Before taking a folder: the walk's other threads wait for the ones taken.
+                    condition.unlock()
+                    ResourceBudget.yieldSlot()
+                    condition.lock()
+                }
                 if cancel?.isCancelled == true { pending.removeAll() }
                 guard let next = pending.popLast() else {
                     if active == 0 { return condition.broadcast() }
-                    condition.wait()
+                    ResourceBudget.idle(condition)
                     continue
                 }
                 active += 1
@@ -260,6 +268,7 @@ extension ResourceBudget {
                 lock.lock()
                 results[index] = result
                 lock.unlock()
+                yieldSlot()
             }
         }
         return results.map { $0! }
