@@ -94,9 +94,7 @@ public final class FileWatcher: @unchecked Sendable {
     }
 
     /// The deepest of `roots` that contains `path` (or is it), if any.
-    public static func owningRoot(of path: String, in roots: [String]) -> String? {
-        roots.filter { path == $0 || path.hasPrefix($0 + "/") }.max { $0.count < $1.count }
-    }
+    public static func owningRoot(of path: String, in roots: PathSet) -> String? { roots.nearest(path) }
 
     /// For each folder that is (or contains) a changed path: the newest change under it.
     /// A size measured at event N is still right if the newest change under its folder is ≤ N.

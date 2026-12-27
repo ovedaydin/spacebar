@@ -65,7 +65,7 @@ final class PathRulesTests: XCTestCase {
     }
 
     func testActiveDeveloperToolsAreProtected() throws {
-        let developer = try XCTUnwrap(PathRules.activeDeveloperApp, "no xcode-select app on this machine")
+        guard let developer = PathRules.activeDeveloperApp else { throw XCTSkip("xcode-select points to the Command Line Tools, not an app") }
         XCTAssertFalse(PathRules.isDeletable(URL(fileURLWithPath: developer)))
         XCTAssertFalse(PathRules.isDeletable(URL(fileURLWithPath: developer), kind: .application))
     }

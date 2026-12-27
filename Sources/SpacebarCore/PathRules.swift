@@ -190,7 +190,16 @@ public enum PathRules {
         if lower.count <= 6 && lower.starts(with: ["library", "containers"]) && !containerCaches {
             return String(localized: "An app's data container. Removing it erases that app's data")
         }
-        return neverTouchReason(lower)
+        return neverTouchReason(lower) ?? protectedContentsReason(lower)
+    }
+
+    /// A folder that holds something never removed can't go either (e.g. ~/.ollama with its models).
+    static func protectedContentsReason(_ lower: [String]) -> String? {
+        let prefix = lower.joined(separator: "/") + "/"
+        let holds = neverTouch.contains {
+            $0.lowercased().hasPrefix(prefix) && FileManager.default.fileExists(atPath: home.appendingPathComponent($0).path)
+        }
+        return holds ? String(localized: "Protected data") : nil
     }
 
     static func neverTouchReason(_ lower: [String]) -> String? {

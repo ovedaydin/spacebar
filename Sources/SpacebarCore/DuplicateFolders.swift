@@ -3,7 +3,7 @@ import Foundation
 
 /// Whole folders that are copies of each other (old project copies, "Photos (1)", backups of
 /// backups). Fingerprints are built bottom-up from names, sizes and subfolders; candidates are then
-/// checked file by file, and only space that deleting would really free counts (APFS clones don't).
+/// compared byte by byte, and only space that deleting would really free counts (APFS clones don't).
 enum DuplicateFolders {
     struct Group {
         let keep: URL
@@ -83,19 +83,10 @@ enum DuplicateFolders {
         return (inDownloads, url.pathComponents.count, looksLikeCopy)
     }
 
-    /// Every file with the same relative path has the same sampled contents (head, tail and size).
+    /// The same files with the same bytes, hidden ones included: a copy with its own .env, unpushed
+    /// commits or one extra file isn't a duplicate. Finder's .DS_Store doesn't count.
     static func sameContents(_ a: URL, _ b: URL) -> Bool {
-        guard let files = FileManager.default.subpaths(atPath: a.path) else { return false }
-        for relative in files where !relative.split(separator: "/").contains(where: { $0.hasPrefix(".") }) {
-            let left = a.appendingPathComponent(relative), right = b.appendingPathComponent(relative)
-            var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: left.path, isDirectory: &isDirectory) else { continue }
-            if isDirectory.boolValue { continue }
-            guard let x = DuplicateFinder.hash(left, partial: true), let y = DuplicateFinder.hash(right, partial: true), x == y else {
-                return false
-            }
-        }
-        return true
+        (try? Offload.verify(a, b, ignoring: [".DS_Store"])) != nil
     }
 
     /// What deleting the folder would free: each file's private blocks (clones share theirs).

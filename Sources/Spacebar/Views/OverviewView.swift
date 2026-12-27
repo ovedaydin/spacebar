@@ -119,10 +119,11 @@ struct OverviewView: View {
     }
 
     @ViewBuilder private var summary: some View {
+        let selected = model.allSelected
         HStack(alignment: .center) {
             if model.hasScanned {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ByteFormat.string(model.totalSelectedSize))
+                    Text(ByteFormat.string(selected.reduce(Int64(0)) { $0 + $1.0.size }))
                         .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
                     Text("selected to clean").foregroundStyle(.secondary)
                     if model.isScanning {
@@ -141,13 +142,13 @@ struct OverviewView: View {
                     .onReceive(NotificationCenter.default.publisher(for: DebugSnapshot.freeUpNotification)) { _ in freeingUp = true }
                 Button {
                     debugLog("Overview: Clean button pressed → showing confirmation")
-                    pending = PendingClean(pairs: model.allSelected)
+                    pending = PendingClean(pairs: selected)
                 } label: {
                     Text(model.dryRun ? "Simulate Clean" : "Clean Selected").frame(minWidth: 120)
                 }
                 .controlSize(.large)
                 .buttonStyle(.borderedProminent)
-                .disabled(model.allSelected.isEmpty || model.cleaning || model.isScanning)
+                .disabled(selected.isEmpty || model.cleaning || model.isScanning)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Find out what's using your disk").font(.title2.weight(.semibold))

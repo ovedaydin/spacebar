@@ -215,7 +215,8 @@ public struct CleanCategory: Identifiable, Sendable {
         let tests: [(String) -> Bool]
         switch id {
         case "logs": tests = [under("Library/Logs")]
-        case "xcode": tests = [under("Library/Developer/Xcode")]
+        case "xcode": tests = [under("Library/Developer/Xcode"), under("Library/Developer/CoreSimulator/Caches"),
+                               under("Library/Caches/com.apple.dt.Xcode")]
         case "trash": tests = [under(".Trash")]
         case "archives": tests = [under("Library/Developer/Xcode/Archives")]
         case "backups": tests = [under("Library/Application Support/MobileSync")]
@@ -225,9 +226,9 @@ public struct CleanCategory: Identifiable, Sendable {
         case "forgotten": tests = [under("Downloads"), under("Desktop"), under("/Applications")]
         case "icloud": tests = [under("Library/Mobile Documents"), under("Library/CloudStorage")]
         case "simulators": tests = [under("Library/Developer/CoreSimulator")]
-        case "mail": tests = [under("Library/Mail")]
+        case "mail": tests = [under("Library/Mail"), under("Library/Containers/com.apple.mail")]
         case "messages": tests = [under("Library/Messages")]
-        case "photos": tests = [under("Pictures"), under("Desktop"), under("Downloads")]
+        case "photos": tests = ["Pictures", "Desktop", "Downloads", "Movies", "Documents"].map(under)
         default:
             guard let watchedFolder else { return true }
             tests = [under(watchedFolder)]
@@ -256,7 +257,7 @@ public struct CleanCategory: Identifiable, Sendable {
             PathRules.isDeletable($0.url, kind: $0.kind) && !Exclusions.matches($0.url, context.excluded)
         }
         let unsized = candidates.filter { $0.knownSize == nil }.map(\.url)
-        let measured = Dictionary(uniqueKeysWithValues: zip(unsized, context.engine.measure(unsized, cancel: context.cancel)))
+        let measured = Dictionary(zip(unsized, context.engine.measure(unsized, cancel: context.cancel)), uniquingKeysWith: { a, _ in a })
 
         return candidates.compactMap { candidate in
             let size = candidate.knownSize ?? measured[candidate.url]?.allocated ?? 0

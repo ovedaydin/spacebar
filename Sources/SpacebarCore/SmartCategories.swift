@@ -42,16 +42,21 @@ public struct InstalledAppsIndex: Sendable {
     }
 
     public let apps: [App]
+    /// Spotlight answered, so apps outside the Applications folders are known too.
+    let complete: Bool
     let bundleIDs: Set<String>
     let vendors: Set<String>
     let names: [String]
 
     public static func current() -> InstalledAppsIndex {
         var urls = Set<URL>()
+        var complete = false
         if let data = runCommand("/usr/bin/mdfind", ["kMDItemContentType == 'com.apple.application-bundle'"], timeout: 15) {
             for line in String(decoding: data, as: UTF8.self).split(separator: "\n") where line.hasSuffix(".app") {
                 urls.insert(URL(fileURLWithPath: String(line)))
             }
+            // Every Mac has apps: an empty answer means Spotlight is off or still indexing.
+            complete = !urls.isEmpty
         }
         for url in standardAppURLs() { urls.insert(url) }
 
@@ -61,11 +66,12 @@ public struct InstalledAppsIndex: Sendable {
             let name = (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? url.deletingPathExtension().lastPathComponent
             apps.append(App(url: url, bundleID: id, name: name))
         }
-        return InstalledAppsIndex(apps: apps)
+        return InstalledAppsIndex(apps: apps, complete: complete)
     }
 
-    init(apps: [App]) {
+    init(apps: [App], complete: Bool = true) {
         self.apps = apps
+        self.complete = complete
         bundleIDs = Set(apps.map { $0.bundleID.lowercased() })
         vendors = Set(apps.compactMap { Self.vendor($0.bundleID) })
         names = apps.flatMap { [$0.name, $0.url.deletingPathExtension().lastPathComponent] }.map(Self.squash)
@@ -186,6 +192,7 @@ public enum DuplicateFinder {
         defer { try? handle.close() }
         var hasher = SHA256()
         let chunk = 1 << 20
+        // FileHandle's buffers are autoreleased: drain them per chunk, or hashing a large file keeps all of it in memory.
         if partial {
             guard let head = try? handle.read(upToCount: 64 * 1024) else { return nil }
             hasher.update(data: head)
@@ -194,9 +201,18 @@ public enum DuplicateFinder {
                 if let tail = try? handle.read(upToCount: 64 * 1024) { hasher.update(data: tail) }
             }
         } else {
-            while let data = try? handle.read(upToCount: chunk), !data.isEmpty {
-                hasher.update(data: data)
-            }
+            var failed = false
+            while autoreleasepool(invoking: {
+                do {
+                    guard let data = try handle.read(upToCount: chunk), !data.isEmpty else { return false }
+                    hasher.update(data: data)
+                    return true
+                } catch {
+                    failed = true
+                    return false
+                }
+            }) {}
+            if failed { return nil } // a read error partway: not a hash of the whole file
         }
         return Data(hasher.finalize())
     }
@@ -226,6 +242,16 @@ public enum DuplicateFinder {
     static func keeperScore(_ file: File, home: String) -> (Int, Int, Date) {
         let inDownloads = file.url.path.hasPrefix(home + "/Downloads/") ? 1 : 0
         return (inDownloads, file.url.pathComponents.count, file.created ?? .distantFuture)
+    }
+
+    /// Files with the same hash, in groups of two or more. Files that can't be read are left out:
+    /// nothing is known about their contents, so they're never called identical.
+    static func identical(_ files: [File], partial: Bool) -> [[File]] {
+        var groups: [Data: [File]] = [:]
+        for file in files {
+            if let hash = hash(file.url, partial: partial) { groups[hash, default: []].append(file) }
+        }
+        return groups.values.filter { $0.count > 1 }
     }
 
     static func find(home: URL, minSize: Int64, cancel: CancelToken?) -> [(keep: File, copies: [File])] {
@@ -262,10 +288,8 @@ public enum DuplicateFinder {
         var groups: [(keep: File, copies: [File])] = []
         for (_, files) in bySize where files.count > 1 {
             if cancel?.isCancelled == true { return [] }
-            for partialGroup in Dictionary(grouping: files, by: { hash($0.url, partial: true) }).values
-            where partialGroup.count > 1 {
-                for group in Dictionary(grouping: partialGroup, by: { hash($0.url, partial: false) }).values
-                where group.count > 1 {
+            for partialGroup in identical(files, partial: true) {
+                for group in identical(partialGroup, partial: false) {
                     let sorted = group.sorted { keeperScore($0, home: home.path) < keeperScore($1, home: home.path) }
                     // Files in a code repository belong to that project: never offer them for deletion.
                     let copies = sorted.dropFirst().filter { !repositories.contains($0.url) }
@@ -475,7 +499,7 @@ public extension CleanCategory {
                 // either disposable web/window state, or hasn't changed in 90 days.
                 let lastChange = modified(entry)
                 let disposable = ["Saved Application State", "HTTPStorages", "WebKit"].contains(source)
-                let suggested = isBundleID && (disposable || (lastChange ?? .distantFuture) < daysAgo(90))
+                let suggested = index.complete && isBundleID && (disposable || (lastChange ?? .distantFuture) < daysAgo(90))
                 let why = !isBundleID ? String(localized: "matched by name only, so review it")
                     : suggested ? String(localized: "no installed app has this ID") : String(localized: "changed recently, so review it")
                 result.append(Candidate(url: entry, name: name, date: lastChange,

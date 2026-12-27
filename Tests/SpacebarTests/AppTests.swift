@@ -85,6 +85,46 @@ final class CleanerTests: XCTestCase {
         let kept = AppModel.withoutOverlaps([pair("/a/pip"), pair("/a/pip/http"), pair("/a/pip"), pair("/a/pipx")])
         XCTAssertEqual(kept.map { $0.0.url.path }, ["/a/pip", "/a/pipx"])
     }
+
+    /// Results from the cache file are only cleaned if a new scan finds them too.
+    func testCachedResultsAreConfirmed() {
+        func item(_ name: String, size: Int64 = 1, copyOf original: String? = nil) -> CleanItem {
+            var item = CleanItem(url: URL(fileURLWithPath: "/a/\(name)"), name: name, size: size, date: nil, detail: nil, owner: nil)
+            item.duplicateOf = original.map { URL(fileURLWithPath: "/a/\($0)") }
+            return item
+        }
+        let checked = CleanCategory.duplicates, other = CleanCategory.logs
+        let pairs = [(item("kept"), checked), (item("gone"), checked), (item("other"), other),
+                     (item("original", copyOf: "copy"), checked)]
+        let result = AppModel.confirmed(pairs, fresh: [checked.id: [item("kept", size: 5), item("copy", copyOf: "original")]])
+        XCTAssertEqual(result.requests.map(\.item.name), ["kept", "other", "original"])
+        XCTAssertEqual(result.requests.first?.item.size, 5, "uses the new result")
+        XCTAssertEqual(result.skipped.map(\.name), ["gone"])
+    }
+
+    func testLinksInTheTrashDontCount() throws {
+        let trash = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
+        XCTAssertTrue(Cleaner.isInTrash(trash.appendingPathComponent("a")))
+        XCTAssertFalse(Cleaner.isInTrash(trash))
+        XCTAssertFalse(Cleaner.isInTrash(trash.appendingPathComponent("../Documents/a")))
+        let link = trash.appendingPathComponent("spacebar-tests-\(UUID().uuidString)")
+        do {
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: caches)
+        } catch { throw XCTSkip("no access to the Trash") }
+        defer { try? FileManager.default.removeItem(at: link) }
+        XCTAssertTrue(Cleaner.isInTrash(link), "the link itself")
+        XCTAssertFalse(Cleaner.isInTrash(link.appendingPathComponent("something")))
+    }
+
+    /// A file that took a trashed item's name later isn't Spacebar's to delete.
+    func testLedgerSkipsReplacedItems() throws {
+        let item = try fixture()
+        defer { try? FileManager.default.removeItem(at: item.url) }
+        func entry(_ date: Date) -> TrashLedger.Entry { .init(path: item.url.path, bytes: 1, date: date) }
+        XCTAssertTrue(TrashLedger.isUnchanged(entry(Date())))
+        XCTAssertFalse(TrashLedger.isUnchanged(entry(Date().addingTimeInterval(-3600))))
+        XCTAssertFalse(TrashLedger.isUnchanged(.init(path: "/no/such/file", bytes: 1, date: Date())))
+    }
 }
 
 final class FinderIntegrationTests: XCTestCase {
