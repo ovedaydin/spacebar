@@ -194,7 +194,7 @@ final class ExclusionTests: XCTestCase {
 
 final class LiveUpdateTests: XCTestCase {
     func testOwningRoot() {
-        let roots = ["/Users/a/Library/Caches/Google", "/Users/a/Library/Caches", "/Applications"]
+        let roots = PathSet(["/Users/a/Library/Caches/Google", "/Users/a/Library/Caches", "/Applications"])
         XCTAssertEqual(FileWatcher.owningRoot(of: "/Users/a/Library/Caches/Google/Chrome/x", in: roots), "/Users/a/Library/Caches/Google")
         XCTAssertEqual(FileWatcher.owningRoot(of: "/Users/a/Library/Caches/pip", in: roots), "/Users/a/Library/Caches")
         XCTAssertNil(FileWatcher.owningRoot(of: "/Users/a/Library/CachesX", in: roots))

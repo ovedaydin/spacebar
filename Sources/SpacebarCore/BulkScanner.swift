@@ -16,7 +16,7 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
     public let bufferSize: Int
     /// Visit folders in the order found (a queue) instead of most-recent-first (a stack).
     public let breadthFirst: Bool
-    /// Count blocks shared by APFS clones once (costs a lookup per clone).
+    /// Count blocks shared by APFS clones once (costs a lookup per clone after the first in its family).
     public let cloneAware: Bool
 
     /// Reuses sizes measured moments ago (see MeasurementMemo) and remembers what it measures.
@@ -33,25 +33,25 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
     }
 
     // sys/attr.h, sys/stat.h. Defined here because some don't import into Swift as UInt32.
-    private static let cmnReturnedAttrs: UInt32 = 0x8000_0000
-    private static let cmnName: UInt32 = 0x0000_0001
-    private static let cmnDevID: UInt32 = 0x0000_0002
-    private static let cmnObjType: UInt32 = 0x0000_0008
-    private static let cmnModTime: UInt32 = 0x0000_0400
-    private static let cmnFlags: UInt32 = 0x0004_0000
-    private static let cmnFileID: UInt32 = 0x0200_0000
-    private static let cmnError: UInt32 = 0x2000_0000
-    private static let fileLinkCount: UInt32 = 0x0000_0001
-    private static let fileAllocSize: UInt32 = 0x0000_0004
-    private static let objTypeReg: UInt32 = 1 // VREG
-    private static let objTypeDir: UInt32 = 2 // VDIR
-    private static let cmnExtFlags: UInt32 = 0x0000_0200 // ATTR_CMNEXT_EXT_FLAGS (forkattr + FSOPT_ATTR_CMN_EXTENDED)
-    private static let cmnExtPrivateSize: UInt32 = 0x0000_0008
-    private static let cmnExtCloneID: UInt32 = 0x0000_0100
-    private static let optionExtended: UInt64 = 0x0000_0020 // FSOPT_ATTR_CMN_EXTENDED
-    private static let efMayShareBlocks: UInt64 = 0x1
-    private static let sfFirmlink: UInt32 = 0x0080_0000
-    private static let sfDataless: UInt32 = 0x4000_0000
+    static let cmnReturnedAttrs: UInt32 = 0x8000_0000
+    static let cmnName: UInt32 = 0x0000_0001
+    static let cmnDevID: UInt32 = 0x0000_0002
+    static let cmnObjType: UInt32 = 0x0000_0008
+    static let cmnModTime: UInt32 = 0x0000_0400
+    static let cmnFlags: UInt32 = 0x0004_0000
+    static let cmnFileID: UInt32 = 0x0200_0000
+    static let cmnError: UInt32 = 0x2000_0000
+    static let fileLinkCount: UInt32 = 0x0000_0001
+    static let fileAllocSize: UInt32 = 0x0000_0004
+    static let objTypeReg: UInt32 = 1 // VREG
+    static let objTypeDir: UInt32 = 2 // VDIR
+    static let cmnExtFlags: UInt32 = 0x0000_0200 // ATTR_CMNEXT_EXT_FLAGS (forkattr + FSOPT_ATTR_CMN_EXTENDED)
+    static let cmnExtPrivateSize: UInt32 = 0x0000_0008
+    static let cmnExtCloneID: UInt32 = 0x0000_0100
+    static let optionExtended: UInt64 = 0x0000_0020 // FSOPT_ATTR_CMN_EXTENDED
+    static let efMayShareBlocks: UInt64 = 0x1
+    static let sfFirmlink: UInt32 = 0x0080_0000
+    static let sfDataless: UInt32 = 0x4000_0000
 
     private struct WorkItem {
         let path: String
@@ -71,6 +71,12 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
     private struct CloneKey: Hashable {
         let device: Int32
         let cloneID: UInt64
+    }
+
+    private struct Clone {
+        let key: CloneKey
+        let allocated: Int64
+        let path: String
     }
 
     private final class Job {
@@ -199,12 +205,20 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
     private func work(_ job: Job, cancel: CancelToken?) {
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: bufferSize, alignment: 16)
         defer { buffer.deallocate() }
+        var visited = 0
 
         job.cond.lock()
         while true {
             if cancel?.isCancelled == true {
                 job.stack.removeAll()
                 job.head = 0
+            }
+            visited += 1
+            if visited % 64 == 0 {
+                // Before taking a folder: the job's other threads wait for the ones taken.
+                job.cond.unlock()
+                ResourceBudget.yieldSlot()
+                job.cond.lock()
             }
             if let item = job.next(breadthFirst: breadthFirst) {
                 job.active += 1
@@ -213,16 +227,25 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
                 var local = SizeTotals()
                 var subdirs: [WorkItem] = []
                 var links: [(LinkKey, Int64)] = []
-                var clones: [(CloneKey, Int64)] = []
+                var clones: [Clone] = []
                 scanDirectory(item, buffer: buffer, totals: &local, subdirs: &subdirs, links: &links, clones: &clones)
 
                 job.cond.lock()
                 for (key, bytes) in links where job.seenLinks.insert(key).inserted {
                     local.allocated += bytes
                 }
-                // Blocks shared within a clone family count once.
-                for (key, shared) in clones where job.seenClones.insert(key).inserted {
-                    local.allocated += shared
+                // The first file of a clone family counts in full, the others only what they don't
+                // share. Their private size costs a system call each, so ask without the lock.
+                var laterClones: [Clone] = []
+                for clone in clones {
+                    if job.seenClones.insert(clone.key).inserted { local.allocated += clone.allocated } else { laterClones.append(clone) }
+                }
+                if !laterClones.isEmpty {
+                    job.cond.unlock()
+                    for clone in laterClones {
+                        local.allocated += min(Self.privateSize(clone.path) ?? clone.allocated, clone.allocated)
+                    }
+                    job.cond.lock()
                 }
                 job.totals[item.node].add(local)
                 for var subdir in subdirs {
@@ -242,38 +265,27 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
                 job.cond.broadcast()
                 break
             } else {
-                job.cond.wait()
+                ResourceBudget.idle(job.cond)
             }
         }
         job.cond.unlock()
     }
 
-    /// Private size and clone family of a file that may share blocks. Only asked for flagged
-    /// files: computing private size costs extra I/O.
-    private static func cloneInfo(_ path: String) -> (privateSize: Int64, cloneID: UInt64)? {
+    /// The blocks a file doesn't share with its clones. Not part of the bulk request: computing it
+    /// costs extra I/O, so it's only asked for files known to share blocks with one already counted.
+    private static func privateSize(_ path: String) -> Int64? {
         var request = attrlist()
         request.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
         request.commonattr = cmnReturnedAttrs
-        request.forkattr = cmnExtPrivateSize | cmnExtCloneID
-        var buffer = [UInt8](repeating: 0, count: 64)
-        let result = buffer.withUnsafeMutableBytes {
-            getattrlist(path, &request, $0.baseAddress, $0.count, UInt32(FSOPT_NOFOLLOW) | UInt32(optionExtended))
-        }
-        guard result == 0 else { return nil }
-        return buffer.withUnsafeBytes { raw in
-            var offset = 4
-            let returned = raw.loadUnaligned(fromByteOffset: offset, as: attribute_set_t.self)
-            offset += MemoryLayout<attribute_set_t>.size
-            guard returned.forkattr & cmnExtPrivateSize != 0 else { return nil }
-            let privateSize = raw.loadUnaligned(fromByteOffset: offset, as: Int64.self)
-            offset += 8
-            let cloneID = returned.forkattr & cmnExtCloneID != 0
-                ? raw.loadUnaligned(fromByteOffset: offset, as: UInt64.self) : 0
-            return (privateSize, cloneID)
+        request.forkattr = cmnExtPrivateSize
+        return withUnsafeTemporaryAllocation(byteCount: 64, alignment: 8) { raw in
+            guard getattrlist(path, &request, raw.baseAddress!, raw.count, UInt32(FSOPT_NOFOLLOW) | UInt32(optionExtended)) == 0,
+                  raw.loadUnaligned(fromByteOffset: 4, as: attribute_set_t.self).forkattr & cmnExtPrivateSize != 0 else { return nil }
+            return raw.loadUnaligned(fromByteOffset: 4 + MemoryLayout<attribute_set_t>.size, as: Int64.self)
         }
     }
 
-    private static func seconds(_ time: timespec) -> TimeInterval {
+    static func seconds(_ time: timespec) -> TimeInterval {
         TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1e9
     }
 
@@ -282,7 +294,7 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
                                totals: inout SizeTotals,
                                subdirs: inout [WorkItem],
                                links: inout [(LinkKey, Int64)],
-                               clones: inout [(CloneKey, Int64)]) {
+                               clones: inout [Clone]) {
         let fd = open(item.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else {
             totals.unreadable += 1
@@ -295,7 +307,7 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
         request.commonattr = Self.cmnReturnedAttrs | Self.cmnName | Self.cmnError | Self.cmnDevID
             | Self.cmnObjType | Self.cmnModTime | Self.cmnFlags | Self.cmnFileID
         request.fileattr = Self.fileLinkCount | Self.fileAllocSize
-        request.forkattr = cloneAware ? Self.cmnExtFlags : 0
+        request.forkattr = cloneAware ? Self.cmnExtCloneID | Self.cmnExtFlags : 0
 
         let parent = item.path.hasSuffix("/") ? item.path : item.path + "/"
 
@@ -370,6 +382,12 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
                     allocated = field.loadUnaligned(as: Int64.self)
                     field += 8
                 }
+                // Extended attributes are packed in bit order: clone ID (0x100), then flags (0x200).
+                var cloneID: UInt64 = 0
+                if returned.forkattr & Self.cmnExtCloneID != 0 {
+                    cloneID = field.loadUnaligned(as: UInt64.self)
+                    field += 8
+                }
                 var extFlags: UInt64 = 0
                 if returned.forkattr & Self.cmnExtFlags != 0 {
                     extFlags = field.loadUnaligned(as: UInt64.self)
@@ -390,12 +408,9 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
                         totals.cloudOnlyFiles += 1
                     } else if linkCount > 1 {
                         links.append((LinkKey(device: device, inode: inode), allocated))
-                    } else if extFlags & Self.efMayShareBlocks != 0, let namePointer,
-                              let clone = Self.cloneInfo(parent + String(cString: namePointer.assumingMemoryBound(to: CChar.self))) {
-                        // APFS clone: its private blocks are its own; the shared ones count once per family.
-                        let privateBytes = min(clone.privateSize, allocated)
-                        totals.allocated += privateBytes
-                        clones.append((CloneKey(device: device, cloneID: clone.cloneID), allocated - privateBytes))
+                    } else if extFlags & Self.efMayShareBlocks != 0, let namePointer {
+                        clones.append(Clone(key: CloneKey(device: device, cloneID: cloneID), allocated: allocated,
+                                            path: parent + String(cString: namePointer.assumingMemoryBound(to: CChar.self))))
                     } else {
                         totals.allocated += allocated
                     }

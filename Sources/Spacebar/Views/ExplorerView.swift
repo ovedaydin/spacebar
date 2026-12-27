@@ -38,9 +38,13 @@ struct ExplorerView: View {
         .navigationTitle("Space Explorer")
         .onAppear {
             if !explorer.loaded { explorer.load() }
+            explorer.visible = true
             installKeyboard()
         }
-        .onDisappear { removeKeyboard() }
+        .onDisappear {
+            removeKeyboard()
+            explorer.visible = false
+        }
         .onReceive(NotificationCenter.default.publisher(for: DebugSnapshot.dumpNotification)) { _ in
             let names = { (urls: [URL]) in urls.map(\.lastPathComponent).sorted().joined(separator: ",") }
             FileHandle.standardError.write(Data(("[explorer-ui] folder=\(explorer.current.lastPathComponent) search=\(search) "

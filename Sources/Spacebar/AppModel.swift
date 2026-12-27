@@ -29,10 +29,12 @@ final class AppModel: ObservableObject {
             let kept = Set(rules.map(\.categoryID))
             for removed in oldValue where !kept.contains(removed.categoryID) {
                 results[removed.categoryID] = nil
+                unconfirmed.remove(removed.categoryID)
             }
             // New or edited rules are scanned right away.
             for rule in rules where !oldValue.contains(rule) {
-                if let category = category(rule.categoryID) { scan(category) }
+                guard let category = category(rule.categoryID) else { continue }
+                if scanning.contains(category.id) { scanAgain.insert(category.id) } else { scan(category) }
             }
         }
     }
@@ -244,19 +246,13 @@ final class AppModel: ObservableObject {
     }
 
     nonisolated static func withoutOverlaps(_ pairs: [(CleanItem, CleanCategory)]) -> [(CleanItem, CleanCategory)] {
-        let paths = Set(pairs.map { $0.0.url.path })
+        let paths = PathSet(pairs.map { $0.0.url.path })
         var seen = Set<String>()
         return pairs.filter { pair in
             let path = pair.0.url.path
-            var parent = (path as NSString).deletingLastPathComponent
-            while parent.count > 1 {
-                if paths.contains(parent) { return false }
-                parent = (parent as NSString).deletingLastPathComponent
-            }
-            return seen.insert(path).inserted
+            return paths.enclosing(path) == nil && seen.insert(path).inserted
         }
     }
-    var totalSelectedSize: Int64 { allSelected.reduce(0) { $0 + $1.0.size } }
 
     /// Set after "Check Again" found no access: a grant made while Spacebar runs
     /// usually only takes effect after it restarts.
@@ -322,13 +318,13 @@ final class AppModel: ObservableObject {
                                             "xcode", "archives", "trash", "leftovers", "icloud", "apps"]
         let wanted = categories.filter { !$0.onDemand || includeOnDemand || results[$0.id] != nil }
             .sorted { (reusesBreakdown.contains($0.id) ? 1 : 0) < (reusesBreakdown.contains($1.id) ? 1 : 0) }
-        // Changes made after this point are replayed next launch.
-        catalogEventID = FileWatcher.currentEventID
+        // Changes made after this point are replayed next launch, once this scan is complete.
+        pendingCatalogScan = (FileWatcher.currentEventID, false)
         if !fullStorage, let since = cachedCatalogEventID, let full = lastFullCatalogScan,
            Date().timeIntervalSince(full) < Self.fullMeasurementInterval {
             rescanChanged(wanted, since: since)
         } else {
-            catalogScanIsFull = true
+            pendingCatalogScan?.full = true
             wanted.forEach(scan)
         }
     }
@@ -345,12 +341,11 @@ final class AppModel: ObservableObject {
             decided = true
             catalogWatcher?.stop()
             catalogWatcher = nil
-            let rescan = wanted.filter { everything || results[$0.id] == nil || $0.isAffected(by: Array(changed), home: home) }
+            let paths = Array(changed)
+            let rescan = wanted.filter { everything || results[$0.id] == nil || $0.isAffected(by: paths, home: home) }
             storageTrace("categories: \(changed.count) changed folders, rescanning \(rescan.count) of \(wanted.count): \(rescan.map(\.id).joined(separator: ", "))")
             if rescan.isEmpty {
-                lastScan = Date()
-                showingCachedResults = false
-                saveResults()
+                finishCatalogScan()
             } else {
                 rescan.forEach(scan)
             }
@@ -373,7 +368,12 @@ final class AppModel: ObservableObject {
 
     private var catalogWatcher: FileWatcher?
     private var catalogEventID: UInt64?
-    private var catalogScanIsFull = false
+    /// The scan of every category under way: it only counts (for replays) once it's complete.
+    private var pendingCatalogScan: (eventID: UInt64, full: Bool)?
+    /// Categories whose results still come from the cache file. Shown, but checked again before cleaning.
+    private var unconfirmed: Set<String> = []
+    /// Rules edited while they were being scanned.
+    private var scanAgain: Set<String> = []
     private var cachedCatalogEventID: UInt64?
     private var lastFullCatalogScan: Date?
 
@@ -459,10 +459,10 @@ final class AppModel: ObservableObject {
         cleaning = true
         let dryRun = dryRun
         let before = VolumeSpace.home()?.available ?? 0
-        let trashed = ScanCache.loadLedger().entries.map { (url: URL(fileURLWithPath: $0.path), bytes: $0.bytes) }
         // Results from this session are current: use them (instant). Results restored from the last
         // launch are scanned again first.
-        let current: [(item: CleanItem, category: CleanCategory)]? = showingCachedResults ? nil
+        let current: [(item: CleanItem, category: CleanCategory)]? = showingCachedResults
+            || Headless.safeCategories.contains { unconfirmed.contains($0.id) } ? nil
             : (Headless.safeCategories + categories.filter { $0.id == "snapshots" }).flatMap { category in
                 items(category.id).filter { category.id == "snapshots" ? $0.isSelectable : isSuggested($0, in: category) }
                     .map { (item: $0, category: category) }
@@ -472,16 +472,10 @@ final class AppModel: ObservableObject {
             func trace(_ text: String) {
                 if DebugSnapshot.enabled { FileHandle.standardError.write(Data("[\(Date())] rescue: \(text)\n".utf8)) }
             }
+            let trashed = TrashLedger.items()
             trace("deleting \(trashed.count) trashed items, current results: \(current != nil)")
             var report = Cleaner.deleteFromTrash(trashed, dryRun: dryRun)
             trace("trash done")
-            if !dryRun {
-                // Forget only what was actually deleted.
-                let deleted = Set(report.removed.map(\.path))
-                var ledger = ScanCache.loadLedger()
-                ledger.entries.removeAll { deleted.contains($0.path) }
-                ScanCache.save(ledger)
-            }
             // Snapshots need no scan (tmutil lists them), so they go right after the Trash.
             let settings = Headless.Settings.current()
             let snapshotResults = Headless.scan(CleanCategory.all.filter { $0.id == "snapshots" }, settings: settings)
@@ -529,10 +523,12 @@ final class AppModel: ObservableObject {
         let pairs = Self.withoutOverlaps(plan.steps.flatMap { step in step.items.map { ($0, step.category) } })
         guard !pairs.isEmpty else { return }
         cleaning = true
-        let requests = pairs.map { Cleaner.Request(item: $0.0, mode: $0.1.mode) }
+        let confirm = confirmation(of: pairs)
         let dryRun = dryRun
         Task.detached(priority: .userInitiated) {
-            var report = Cleaner.run(requests, dryRun: dryRun, history: .app)
+            let checked = confirm()
+            var report = Cleaner.run(checked.requests, dryRun: dryRun, history: .app)
+            report.skipped += checked.skipped
             if deleteTrashedNow, !dryRun, !report.trashedItems.isEmpty {
                 let deleted = Cleaner.deleteFromTrash(report.trashedItems.map { (url: $0.url, bytes: $0.bytes) }, dryRun: false)
                 report.deletedBytes += deleted.deletedBytes
@@ -940,14 +936,23 @@ final class AppModel: ObservableObject {
         let staleDays = staleDays
         let dryRun = dryRun
         Task.detached(priority: .utility) {
-            var requests: [Cleaner.Request] = []
+            var pairs: [(CleanItem, CleanCategory)] = []
             for category in categories {
                 for item in await ResourceBudget.heavy({ category.scan(context) }) where Suggestion.isSuggested(item, in: category, staleDays: staleDays) {
-                    requests.append(Cleaner.Request(item: item, mode: category.mode))
+                    pairs.append((item, category))
                 }
             }
+            let requests = Self.withoutOverlaps(pairs).map { Cleaner.Request(item: $0.0, mode: $0.1.mode) }
+            // Not alongside a clean the user started meanwhile: try again next hour.
+            let free = await MainActor.run {
+                if self.cleaning { defaults.removeObject(forKey: Preferences.lastAutoClean); return false }
+                self.cleaning = true
+                return true
+            }
+            guard free else { return }
             let report = Cleaner.run(requests, dryRun: dryRun, history: .automatic)
             await MainActor.run {
+                self.cleaning = false
                 self.applyRemovals(report)
                 let freed = report.deletedBytes
                 guard freed > 0 else { return }
@@ -962,18 +967,16 @@ final class AppModel: ObservableObject {
 
     /// Permanently deletes items Spacebar moved to the Trash more than 7 days ago (only those).
     func emptyOldTrashed() {
-        var ledger = ScanCache.loadLedger()
+        // Dry Run leaves both the items and the record of them for later.
+        guard !dryRun, !cleaning else { return }
         let cutoff = Date().addingTimeInterval(-7 * 86400)
-        let due = ledger.entries.filter { $0.date < cutoff }
-        guard !due.isEmpty, !cleaning else { return }
-        ledger.entries.removeAll { $0.date < cutoff }
-        ScanCache.save(ledger)
-        let items = due.map { (url: URL(fileURLWithPath: $0.path), bytes: $0.bytes) }
-        let dryRun = dryRun
+        cleaning = true
         Task.detached(priority: .utility) {
-            // deleteFromTrash refuses anything that isn't inside a Trash.
-            let report = Cleaner.deleteFromTrash(items, dryRun: dryRun)
+            TrashLedger.prune(before: cutoff)
+            // deleteFromTrash refuses anything that isn't inside a Trash, and what it can't delete stays recorded.
+            let report = Cleaner.deleteFromTrash(TrashLedger.items(before: cutoff), dryRun: false)
             await MainActor.run {
+                self.cleaning = false
                 self.applyRemovals(report)
                 if report.deletedBytes > 0 {
                     self.notify(title: String(localized: "Trash emptied"),
@@ -1014,10 +1017,13 @@ final class AppModel: ObservableObject {
     private var storageChanges: Set<String> = []
     private var storageRescan = false
     private var storageChangeTask: Task<Void, Never>?
+    /// Changed folders are being measured. One batch at a time, so an older size never replaces a newer one.
+    private var remeasuringStorage = false
+    private var storageUpdateAllowed = Date.distantPast
     /// When the breakdown last updated itself from file-system changes.
     @Published private(set) var liveUpdatedAt: Date?
 
-    /// Watches the folders behind the breakdown. Changes are collected and applied every ~20 s
+    /// Watches the folders behind the breakdown. Changes are collected and applied every 20 s or more
     /// while Spacebar is active (and when it becomes active again).
     /// A full measurement is redone at least this often, even when changes could be replayed.
     static let fullMeasurementInterval: TimeInterval = 7 * 86400
@@ -1071,9 +1077,15 @@ final class AppModel: ObservableObject {
         if rescan { MeasurementMemo.shared.clear() } else { MeasurementMemo.shared.invalidate(changed) }
         storageChanges.formUnion(changed.map(StorageAnalyzer.displayPath))
         storageRescan = storageRescan || rescan
-        guard NSApp.isActive, storageChangeTask == nil, !catchingUpStorage else { return }
+        scheduleStorageUpdate()
+    }
+
+    /// Some folders are large and change all the time: after measuring for a while, pause ten times as long.
+    private func scheduleStorageUpdate() {
+        guard NSApp.isActive, storageChangeTask == nil, !catchingUpStorage, !remeasuringStorage else { return }
+        let delay = max(20, storageUpdateAllowed.timeIntervalSinceNow)
         storageChangeTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             self.storageChangeTask = nil
             self.applyStorageChanges()
         }
@@ -1084,12 +1096,10 @@ final class AppModel: ObservableObject {
     func pruneMissing(under changed: [String]) {
         guard !changed.isEmpty else { return }
         let fm = FileManager.default
-        func touched(_ path: String) -> Bool {
-            changed.contains { path == $0 || path.hasPrefix($0 + "/") || $0.hasPrefix(path + "/") }
-        }
+        let changed = PathSet(changed)
         for (id, items) in results {
             let kept = items.filter { item in
-                guard item.url.isFileURL, touched(item.url.path) else { return true }
+                guard item.url.isFileURL, changed.touches(item.url.path) else { return true }
                 return fm.fileExists(atPath: item.url.path)
             }
             if kept.count != items.count { results[id] = kept }
@@ -1103,8 +1113,9 @@ final class AppModel: ObservableObject {
 
     /// Re-measures only the folders that changed and updates their slices in place.
     func applyStorageChanges() {
-        guard !storageRunning, let storage, storage.complete,
+        guard !storageRunning, !remeasuringStorage, let storage, storage.complete,
               !storageChanges.isEmpty || storageRescan else { return }
+        guard storageUpdateAllowed <= Date() else { return scheduleStorageUpdate() }
         if storageRescan {
             storageRescan = false
             storageChanges = []
@@ -1115,7 +1126,8 @@ final class AppModel: ObservableObject {
         // A change inside a measured folder affects that folder. A change in a folder that holds
         // measured folders (e.g. ~/Library/Containers when an app's container is deleted) reports
         // the parent, so measured folders directly inside it that are gone count too (as 0).
-        var affected = Set(storageChanges.compactMap { FileWatcher.owningRoot(of: $0, in: roots) })
+        let rootSet = PathSet(roots)
+        var affected = Set(storageChanges.compactMap { FileWatcher.owningRoot(of: $0, in: rootSet) })
         let changedParents = Set(storageChanges)
         affected.formUnion(roots.filter {
             changedParents.contains(($0 as NSString).deletingLastPathComponent)
@@ -1132,10 +1144,14 @@ final class AppModel: ObservableObject {
         }
         let paths = Array(affected)
         let started = Date()
+        remeasuringStorage = true
         Task.detached(priority: .utility) {
             let sizes = BulkScanner().measure(paths.map { URL(fileURLWithPath: StorageAnalyzer.measurablePath($0)) }, cancel: nil)
             let free = VolumeSpace.home()?.free
             await MainActor.run {
+                self.remeasuringStorage = false
+                self.storageUpdateAllowed = Date().addingTimeInterval(Date().timeIntervalSince(started) * 10)
+                if !self.storageChanges.isEmpty { self.scheduleStorageUpdate() }
                 guard var current = self.storage, !self.storageRunning else { return }
                 current.update(folders: Dictionary(uniqueKeysWithValues: zip(paths, sizes.map(\.allocated))), free: free)
                 if let eventID { current.eventID = eventID }
@@ -1212,16 +1228,29 @@ final class AppModel: ObservableObject {
             }
             ProcessInfo.processInfo.endActivity(activity)
             await MainActor.run {
-                self.results[category.id] = items
-                self.selectSuggested(category)
                 self.scanning.remove(category.id)
-                if self.scanning.isEmpty {
-                    self.lastScan = Date()
-                    self.showingCachedResults = false
-                    self.saveResults()
+                let again = self.scanAgain.remove(category.id) != nil
+                // A rule may have been edited or deleted during the scan: these results are the old one's.
+                if let current = self.category(category.id) {
+                    if again { return self.scan(current) }
+                    self.results[category.id] = items
+                    self.unconfirmed.remove(category.id)
+                    self.selectSuggested(category)
                 }
+                if self.scanning.isEmpty { self.finishCatalogScan() }
             }
         }
+    }
+
+    private func finishCatalogScan() {
+        lastScan = Date()
+        showingCachedResults = false
+        if let done = pendingCatalogScan {
+            catalogEventID = done.eventID
+            if done.full { lastFullCatalogScan = lastScan }
+            pendingCatalogScan = nil
+        }
+        saveResults()
     }
 
     func isSuggested(_ item: CleanItem, in category: CleanCategory) -> Bool {
@@ -1256,17 +1285,17 @@ final class AppModel: ObservableObject {
                 return item
             }
         }
+        unconfirmed = Set(results.keys)
         for category in categories { selectSuggested(category) }
         lastScan = cache.date
         cachedCatalogEventID = cache.eventID
+        catalogEventID = cache.eventID
         lastFullCatalogScan = cache.fullScan
         showingCachedResults = true
     }
 
     private func saveResults() {
         guard let lastScan else { return }
-        if catalogScanIsFull { lastFullCatalogScan = lastScan }
-        catalogScanIsFull = false
         ScanCache.save(ScanCache.Catalog(date: lastScan, results: results, eventID: catalogEventID,
                                          fullScan: lastFullCatalogScan))
     }
@@ -1302,6 +1331,43 @@ final class AppModel: ObservableObject {
         if selected { selection.formUnion(urls) } else { selection.subtract(urls) }
     }
 
+    /// The check to run (off the main thread) before cleaning `pairs`: categories still showing results
+    /// from the cache file are scanned again, and only what that scan finds too is cleaned.
+    private func confirmation(of pairs: [(CleanItem, CleanCategory)]) -> @Sendable () -> (requests: [Cleaner.Request], skipped: [(name: String, reason: String)]) {
+        let unconfirmed = unconfirmed
+        let context = ScanContext(engine: BulkScanner(), runningApps: RunningApps.bundleIDs(),
+                                  fullDiskAccess: fullDiskAccess ?? false, excluded: exclusions)
+        return {
+            var fresh: [String: [CleanItem]] = [:]
+            for (_, category) in pairs where unconfirmed.contains(category.id) && fresh[category.id] == nil {
+                fresh[category.id] = category.scan(context)
+            }
+            return Self.confirmed(pairs, fresh: fresh)
+        }
+    }
+
+    /// `fresh`: new results of the categories to check; items of other categories pass.
+    nonisolated static func confirmed(_ pairs: [(CleanItem, CleanCategory)], fresh: [String: [CleanItem]])
+        -> (requests: [Cleaner.Request], skipped: [(name: String, reason: String)]) {
+        let byURL = fresh.mapValues { Dictionary($0.map { ($0.url, $0) }, uniquingKeysWith: { a, _ in a }) }
+        var requests: [Cleaner.Request] = []
+        var skipped: [(name: String, reason: String)] = []
+        for (item, category) in pairs {
+            guard let found = byURL[category.id] else {
+                requests.append(Cleaner.Request(item: item, mode: category.mode))
+                continue
+            }
+            // "Keep This Copy Instead" swaps a duplicate with its original: the same pair, the other way round.
+            let swapped = item.duplicateOf.map { found[$0]?.duplicateOf == item.url } ?? false
+            if let current = found[item.url] ?? (swapped ? item : nil) {
+                requests.append(Cleaner.Request(item: current, mode: category.mode))
+            } else {
+                skipped.append((item.name, String(localized: "It changed since the last scan")))
+            }
+        }
+        return (requests, skipped)
+    }
+
     func clean(_ pairs: [(CleanItem, CleanCategory)]) {
         // Results restored from the cache file are only shown, never acted on: the file lives in
         // ~/Library/Caches, where another program could have edited it.
@@ -1316,10 +1382,13 @@ final class AppModel: ObservableObject {
         debugLog("clean() called: \(pairs.count) items, dryRun=\(dryRun)")
         guard !cleaning, !pairs.isEmpty else { return }
         cleaning = true
-        let requests = pairs.map { Cleaner.Request(item: $0.0, mode: $0.1.mode) }
+        let confirm = confirmation(of: pairs)
         let dryRun = dryRun
         Task.detached(priority: .userInitiated) {
-            let report = Cleaner.run(requests, dryRun: dryRun, history: .app)
+            let checked = confirm()
+            var cleaned = Cleaner.run(checked.requests, dryRun: dryRun, history: .app)
+            cleaned.skipped += checked.skipped
+            let report = cleaned
             await MainActor.run {
                 let removed = Set(report.removed)
                 for id in self.results.keys {

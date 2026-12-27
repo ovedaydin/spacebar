@@ -87,17 +87,33 @@ enum Cleaner {
                 continue
             }
             do {
-                let landed = try action.perform(url)
-                for (index, move) in landed.enumerated() {
-                    report.trashedItems.append(TrashedItem(url: move.landed, original: move.original,
-                                                           bytes: index == 0 ? item.size : 0))
+                let outcome = try action.perform(url)
+                let moved = outcome.moved
+                if let failure = outcome.failure, moved.isEmpty { throw failure }
+                // One item can be many files (a year of attachments): each is recorded with its own
+                // place and size, so Put Back works for every one of them.
+                let sizes = moved.count > 1 || outcome.failure != nil
+                    ? BulkScanner().measure(moved.map(\.landed), cancel: nil).map(\.allocated) : [item.size]
+                let bytes = outcome.failure == nil ? item.size : sizes.reduce(0, +)
+                for (move, size) in zip(moved, sizes) {
+                    report.trashedItems.append(TrashedItem(url: move.landed, original: move.original, bytes: size))
+                    report.removedItems.append((move.original.path, size, true))
+                    recorded.append(.init(name: moved.count > 1 ? "\(item.name): \(move.original.lastPathComponent)" : item.name,
+                                          original: move.original.path, trashed: move.landed.path, bytes: size))
                 }
-                if action.freesNow { report.deletedBytes += item.size } else { report.trashedBytes += item.size }
-                report.removed.append(url)
-                report.removedItems.append((url.path, item.size, !action.freesNow))
-                recorded.append(.init(name: item.name, original: url.path,
-                                      trashed: action.freesNow ? nil : landed.first?.landed.path, bytes: item.size))
+                if moved.isEmpty {
+                    report.removedItems.append((url.path, item.size, !action.freesNow))
+                    recorded.append(.init(name: item.name, original: url.path, trashed: nil, bytes: item.size))
+                }
+                if action.freesNow { report.deletedBytes += bytes } else { report.trashedBytes += bytes }
                 log.append(entry(action.label, item))
+                if let failure = outcome.failure {
+                    // Part of it moved: say so, and keep the item listed for what's left.
+                    report.skipped.append((item.name, failure.localizedDescription))
+                    log.append(entry("PARTLY-FAILED", item) + "\t\(failure.localizedDescription)")
+                } else {
+                    report.removed.append(url)
+                }
             } catch {
                 report.skipped.append((item.name, error.localizedDescription))
                 log.append(entry("FAILED", item) + "\t\(error.localizedDescription)")
@@ -123,7 +139,7 @@ enum Cleaner {
             }
         }
         appendToLog(log)
-        if !dryRun && !report.removed.isEmpty { MeasurementMemo.shared.clear() }
+        if !dryRun && !report.removedItems.isEmpty { MeasurementMemo.shared.clear() }
         if let history, !dryRun, !recorded.isEmpty || report.photosCount > 0 {
             CleaningHistory.append(CleaningRecord(date: Date(), source: history, freedBytes: report.deletedBytes,
                                                   trashedBytes: report.trashedBytes, photos: report.photosCount,
@@ -158,7 +174,7 @@ enum Cleaner {
             case .iCloudEvict: self = .evict
             case .androidEmulator(let ini): self = .trashEmulator(ini: ini)
             case .homebrewKeg: self = .delete
-            case .aiModel: self = .trash
+            case .aiModel, .aiToolTemp: self = .trash
             case .gitCompact: self = .gitGCInTerminal
             case .gitLFSPrune: self = .gitLFSPruneInTerminal
             case .messagesAttachments(let year, let days): self = .trashMessages(year: year, days: days)
@@ -197,29 +213,35 @@ enum Cleaner {
             }
         }
 
-        /// Performs the removal; returns what moved to the Trash and from where.
-        func perform(_ url: URL) throws -> [(original: URL, landed: URL)] {
+        /// What moved to the Trash and from where, and the first error if some of it couldn't.
+        struct Outcome {
+            var moved: [(original: URL, landed: URL)] = []
+            var failure: Error?
+        }
+
+        /// Performs the removal. Throws when nothing was removed.
+        func perform(_ url: URL) throws -> Outcome {
             switch self {
             case .delete:
                 try Cleaner.removePermanently(url)
-                return []
+                return Outcome()
             case .trash:
-                return [(url, try Cleaner.trash(url))]
+                return Outcome(moved: [(url, try Cleaner.trash(url))])
             case .recycleApp:
                 // Like Finder: asks for an administrator password if the app needs one.
-                return try Cleaner.recycle(url)
+                return Outcome(moved: try Cleaner.recycle(url))
             case .simctl(let arguments):
                 try Cleaner.simctl(arguments)
-                return []
+                return Outcome()
             case .trashMailAttachments:
-                return try MailAccounts.attachmentFolders(in: url).map { ($0, try Cleaner.trash($0)) }
+                return Cleaner.trashEach(MailAccounts.attachmentFolders(in: url))
             case .docker(let arguments):
                 guard let docker = DockerCLI.path, !arguments.isEmpty else { throw Cleaner.failure(String(localized: "Docker isn't available")) }
                 try Cleaner.runTool(docker, arguments, environment: DockerCLI.environment)
-                return []
+                return Outcome()
             case .deleteSnapshots:
                 try Cleaner.runTool("/usr/bin/tmutil", ["deletelocalsnapshots", "/"])
-                return []
+                return Outcome()
             case .evict:
                 // Removes only the local copy; the file stays in the cloud. Checked again now:
                 // a file with changes not yet uploaded keeps its local copy.
@@ -228,29 +250,24 @@ enum Cleaner {
                     throw Cleaner.failure(String(localized: "It has changes that aren't uploaded yet"))
                 }
                 try FileManager.default.evictUbiquitousItem(at: url)
-                return []
+                return Outcome()
             case .trashEmulator(let ini):
-                let folder = (url, try Cleaner.trash(url))
-                let registration = FileManager.default.fileExists(atPath: ini)
-                    ? [(URL(fileURLWithPath: ini), try Cleaner.trash(URL(fileURLWithPath: ini)))] : []
-                return [folder] + registration
+                return Cleaner.trashEach([url] + (FileManager.default.fileExists(atPath: ini) ? [URL(fileURLWithPath: ini)] : []))
             case .trashMessages(let year, let days):
                 // Found again now, and only inside ~/Library/Messages/Attachments.
                 let root = MessagesAttachments.root().standardizedFileURL.path + "/"
-                return try (MessagesAttachments.byYear(olderThanDays: days)[year] ?? [])
-                    .filter { $0.url.standardizedFileURL.path.hasPrefix(root) }
-                    .map { ($0.url, try Cleaner.trash($0.url)) }
+                return Cleaner.trashEach((MessagesAttachments.byYear(olderThanDays: days)[year] ?? []).map(\.url)
+                    .filter { $0.standardizedFileURL.path.hasPrefix(root) })
             case .trashOldMailAttachments(let days):
-                return try MailAccounts.attachments(in: url.deletingLastPathComponent(), olderThanDays: days)
-                    .map { ($0, try Cleaner.trash($0)) }
+                return Cleaner.trashEach(MailAccounts.attachments(in: url.deletingLastPathComponent(), olderThanDays: days))
             case .gitGCInTerminal:
                 // Runs in Terminal, outside Spacebar's Full Disk Access: a repository's own config can run commands.
                 try Cleaner.runInTerminal(directory: url.deletingLastPathComponent(), command: "git gc")
-                return []
+                return Outcome()
             case .gitLFSPruneInTerminal:
                 // Same reason as git gc; prune keeps what recent commits and unpushed work need.
                 try Cleaner.runInTerminal(directory: url.deletingLastPathComponent().deletingLastPathComponent(), command: "git lfs prune")
-                return []
+                return Outcome()
             }
         }
     }
@@ -259,6 +276,19 @@ enum Cleaner {
         var landed: NSURL?
         try FileManager.default.trashItem(at: url, resultingItemURL: &landed)
         return (landed as URL?) ?? url
+    }
+
+    /// Trashes every one it can. One failure doesn't stop the rest or lose track of what already moved.
+    private static func trashEach(_ urls: [URL]) -> Action.Outcome {
+        var outcome = Action.Outcome()
+        for url in urls {
+            do {
+                outcome.moved.append((url, try trash(url)))
+            } catch {
+                if outcome.failure == nil { outcome.failure = error }
+            }
+        }
+        return outcome
     }
 
     private static func recycle(_ url: URL) throws -> [(original: URL, landed: URL)] {
@@ -275,14 +305,16 @@ enum Cleaner {
         return landed
     }
 
-    /// True for paths inside a Trash: ~/.Trash or a volume's .Trashes.
+    /// True for paths inside a Trash: ~/.Trash or a volume's .Trashes. Links in the folders above are
+    /// followed first: something reached through a link in the Trash isn't in the Trash.
     static func isInTrash(_ url: URL) -> Bool {
-        let path = url.standardizedFileURL.path
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let standard = url.standardizedFileURL
+        let path = standard.deletingLastPathComponent().resolvingSymlinksInPath()
+            .appendingPathComponent(standard.lastPathComponent).path
+        let home = FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath().path
         return path.hasPrefix(home + "/.Trash/") || (path.hasPrefix("/Volumes/") && path.contains("/.Trashes/"))
     }
 
-    /// Permanently deletes items that are in the Trash. Anything not in a Trash is refused.
     /// Moves trashed items back to where they were, like Finder's Put Back.
     /// Never overwrites: if something now exists at the original path, that item is skipped.
     static func putBack(_ items: [TrashedItem], dryRun: Bool) -> Report {
@@ -315,9 +347,14 @@ enum Cleaner {
             }
         }
         appendToLog(log)
+        if !report.restoredItems.isEmpty {
+            MeasurementMemo.shared.clear()
+            TrashLedger.forget(report.restoredItems.map(\.url.path))
+        }
         return report
     }
 
+    /// Permanently deletes items that are in the Trash. Anything not in a Trash is refused.
     static func deleteFromTrash(_ items: [(url: URL, bytes: Int64)], dryRun: Bool) -> Report {
         var report = Report(dryRun: dryRun)
         report.emptiedTrash = true
@@ -349,6 +386,10 @@ enum Cleaner {
             }
         }
         appendToLog(log)
+        if !report.removed.isEmpty {
+            MeasurementMemo.shared.clear()
+            TrashLedger.forget(report.removed.map(\.path))
+        }
         return report
     }
 

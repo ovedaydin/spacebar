@@ -49,7 +49,8 @@ final class ExplorerModel: ObservableObject {
     init() {
         if let cache = ScanCache.loadExplorer() {
             for (path, entry) in cache.entries {
-                let url = URL(fileURLWithPath: path)
+                // Without isDirectory, making the URL asks the disk about each of thousands of paths.
+                let url = entry.isFolder.map { URL(fileURLWithPath: path, isDirectory: $0) } ?? URL(fileURLWithPath: path)
                 sizes[url] = entry.totals
                 measured[url] = entry.measured
                 eventIDs[url] = entry.eventID
@@ -172,6 +173,13 @@ final class ExplorerModel: ObservableObject {
     private var pendingChanges: Set<String> = []
     private var pendingRescan = false
     private var changeTask: Task<Void, Never>?
+    /// How long the last measurement took: busy folders (~/Library) change all the time, and are
+    /// measured again only as often as leaves the disk idle most of the time.
+    private var lastDuration: TimeInterval = 0
+    /// Whether the Explorer is on screen. Changes noted while it isn't are applied when it's back.
+    var visible = false {
+        didSet { if visible, !oldValue { scheduleChanges() } }
+    }
     /// When the list last refreshed itself from file-system changes.
     @Published private(set) var liveUpdatedAt: Date?
 
@@ -190,35 +198,39 @@ final class ExplorerModel: ObservableObject {
     private func noteChanges(_ changed: [String], rescan: Bool) {
         pendingChanges.formUnion(changed)
         pendingRescan = pendingRescan || rescan
-        changeTask?.cancel()
+        scheduleChanges()
+    }
+
+    /// One refresh at a time. Later changes join the one already scheduled instead of postponing it.
+    private func scheduleChanges() {
+        guard visible, changeTask == nil, pendingRescan || !pendingChanges.isEmpty else { return }
+        let delay = max(1.5, lastDuration * 10)
         changeTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            guard !Task.isCancelled else { return }
-            self.applyChanges()
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            self.changeTask = nil
+            guard self.visible else { return }
+            // Measuring, or nobody is looking: try again later.
+            if self.progress != nil || !NSApp.isActive { self.scheduleChanges() } else { self.applyChanges() }
         }
     }
 
     /// Re-measures only the rows whose contents changed (and lists the folder again).
     private func applyChanges() {
-        if progress != nil {
-            noteChanges([], rescan: false) // measuring: try again shortly
-            return
-        }
-        let changed = pendingChanges
+        let changed = PathSet(pendingChanges)
+        let listing = pendingChanges.contains(current.path)
         let rescan = pendingRescan
         pendingChanges = []
         pendingRescan = false
         var affected = false
         for entry in entries {
-            let prefix = entry.url.path + "/"
-            if rescan || changed.contains(where: { $0 == entry.url.path || $0.hasPrefix(prefix) }) {
+            if rescan || changed.isOrHolds(entry.url.path) {
                 measured[entry.url] = .distantPast
                 affected = true
             }
         }
         // Folders above changed ones will need measuring again too.
         for url in trail.dropLast() { measured[url] = .distantPast }
-        let listingChanged = changed.contains(current.path) || rescan || atGroupLevel
+        let listingChanged = listing || rescan || atGroupLevel
         guard affected || listingChanged else { return }
         liveUpdatedAt = Date()
         load()
@@ -259,6 +271,8 @@ final class ExplorerModel: ObservableObject {
         // Keep measuring at full speed while Spacebar is in the background (App Nap).
         let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Measuring folder sizes")
 
+        let started = Date()
+
         Task.detached(priority: .userInitiated) {
             defer { ProcessInfo.processInfo.endActivity(activity) }
             // Taken before measuring: a change during measurement makes the size stale next launch.
@@ -276,13 +290,14 @@ final class ExplorerModel: ObservableObject {
                 let tree = engine.measureTree(folder, depth: Self.treeDepth, cancel: token)
                 await MainActor.run {
                     guard !token.isCancelled else { return }
-                    self.record(tree.map { (URL(fileURLWithPath: $0.key), $0.value) }, eventID: eventID)
+                    self.record(tree.map { (URL(fileURLWithPath: $0.key, isDirectory: true), $0.value) }, eventID: eventID)
                     self.progress?.done += 1
                 }
             }
             await MainActor.run {
                 guard !token.isCancelled else { return }
                 self.progress = nil
+                self.lastDuration = Date().timeIntervalSince(started)
                 self.sortEntries()
                 self.saveCache()
             }
@@ -292,12 +307,14 @@ final class ExplorerModel: ObservableObject {
     /// Forget sizes for removed items, everything inside them, and every folder above them.
     func didRemove(_ urls: [URL]) {
         var sizes = self.sizes
+        let removed = PathSet(urls.map(\.path))
+        for key in Array(sizes.keys) where removed.nearest(key.path) != nil {
+            sizes[key] = nil
+            measured[key] = nil
+            previous[key] = nil
+            eventIDs[key] = nil
+        }
         for url in urls {
-            let prefix = url.path + "/"
-            for key in sizes.keys where key == url || key.path.hasPrefix(prefix) {
-                sizes[key] = nil
-                measured[key] = nil
-            }
             var parent = url.deletingLastPathComponent()
             while parent.pathComponents.count > 1 {
                 measured[parent] = nil
@@ -348,7 +365,7 @@ final class ExplorerModel: ObservableObject {
             if let date = measured[url] {
                 entries[url.path] = .init(totals: totals, measured: date,
                                           previous: previous[url]?.bytes, previousMeasured: previous[url]?.date,
-                                          eventID: eventIDs[url])
+                                          eventID: eventIDs[url], isFolder: url.hasDirectoryPath)
             }
         }
         ScanCache.save(ScanCache.Explorer(entries: entries))

@@ -47,6 +47,8 @@ public enum ItemKind: Hashable, Sendable, Codable {
     case homebrewKeg
     /// A downloaded AI model folder (LM Studio).
     case aiModel
+    /// One session's folder in Claude Code's temporary folder (/private/tmp/claude-<user>).
+    case aiToolTemp
     /// A git repository to compact: `git gc` runs in Terminal, outside Spacebar's permissions.
     case gitCompact
     /// A repository's Git LFS cache (.git/lfs): `git lfs prune` runs in Terminal.
@@ -187,7 +189,7 @@ public struct CleanCategory: Identifiable, Sendable {
     public enum SortOrder: Sendable { case largestFirst, oldestFirst }
     public var group: Group { id.hasPrefix("rule-") ? .rules : Self.findSpaceIDs.contains(id) ? .findSpace : .cleanup }
     public var sortOrder: SortOrder { id == "apps" ? .oldestFirst : .largestFirst }
-    static let findSpaceIDs: Set<String> = ["browsers", "forgotten", "icloud", "devtools", "messages", "duplicates", "apps", "leftovers", "simulators", "docker",
+    static let findSpaceIDs: Set<String> = ["browsers", "forgotten", "icloud", "devtools", "aitools", "messages", "duplicates", "apps", "leftovers", "simulators", "docker",
                                             "snapshots", "projects", "mail", "photos"]
     /// For a user's rule: the folder it looks in (see `isAffected`).
     var watchedFolder: String? = nil
@@ -215,7 +217,8 @@ public struct CleanCategory: Identifiable, Sendable {
         let tests: [(String) -> Bool]
         switch id {
         case "logs": tests = [under("Library/Logs")]
-        case "xcode": tests = [under("Library/Developer/Xcode")]
+        case "xcode": tests = [under("Library/Developer/Xcode"), under("Library/Developer/CoreSimulator/Caches"),
+                               under("Library/Caches/com.apple.dt.Xcode")]
         case "trash": tests = [under(".Trash")]
         case "archives": tests = [under("Library/Developer/Xcode/Archives")]
         case "backups": tests = [under("Library/Application Support/MobileSync")]
@@ -225,9 +228,9 @@ public struct CleanCategory: Identifiable, Sendable {
         case "forgotten": tests = [under("Downloads"), under("Desktop"), under("/Applications")]
         case "icloud": tests = [under("Library/Mobile Documents"), under("Library/CloudStorage")]
         case "simulators": tests = [under("Library/Developer/CoreSimulator")]
-        case "mail": tests = [under("Library/Mail")]
+        case "mail": tests = [under("Library/Mail"), under("Library/Containers/com.apple.mail")]
         case "messages": tests = [under("Library/Messages")]
-        case "photos": tests = [under("Pictures"), under("Desktop"), under("Downloads")]
+        case "photos": tests = ["Pictures", "Desktop", "Downloads", "Movies", "Documents"].map(under)
         default:
             guard let watchedFolder else { return true }
             tests = [under(watchedFolder)]
@@ -256,7 +259,7 @@ public struct CleanCategory: Identifiable, Sendable {
             PathRules.isDeletable($0.url, kind: $0.kind) && !Exclusions.matches($0.url, context.excluded)
         }
         let unsized = candidates.filter { $0.knownSize == nil }.map(\.url)
-        let measured = Dictionary(uniqueKeysWithValues: zip(unsized, context.engine.measure(unsized, cancel: context.cancel)))
+        let measured = Dictionary(zip(unsized, context.engine.measure(unsized, cancel: context.cancel)), uniquingKeysWith: { a, _ in a })
 
         return candidates.compactMap { candidate in
             let size = candidate.knownSize ?? measured[candidate.url]?.allocated ?? 0
@@ -302,7 +305,7 @@ public extension CleanCategory {
     private static let cleanupList: [CleanCategory] = [appCaches, logs, xcode, developerCaches, trash,
                                                        xcodeArchives, iosBackups, installers, largeFiles]
     private static let findSpaceList: [CleanCategory] = [forgottenFiles, iCloudDownloads, unusedApps, browsers, simulators,
-                                                         developerTools, docker, snapshots, appLeftovers, mail, messages,
+                                                         developerTools, aiCodingTools, docker, snapshots, appLeftovers, mail, messages,
                                                          duplicates, similarPhotos, projectBuildFiles]
     static let all: [CleanCategory] = cleanupList + findSpaceList
 
@@ -439,21 +442,17 @@ public extension CleanCategory {
         safety: .review, mode: .trash, needsFullDiskAccess: false, onDemand: true, owners: []
     ) { context in
         let threshold: Int64 = 500 * 1024 * 1024
-        let keys: [URLResourceKey] = [.isRegularFileKey, .totalFileAllocatedSizeKey, .contentModificationDateKey]
-        guard let walker = fm.enumerator(at: context.home, includingPropertiesForKeys: keys,
-                                         options: [.skipsHiddenFiles, .skipsPackageDescendants],
-                                         errorHandler: { _, _ in true }) else { return [] }
+        let lock = NSLock()
         var found: [Candidate] = []
-        while let url = walker.nextObject() as? URL {
-            if context.cancel?.isCancelled == true { break }
-            if walker.level == 1 && url.lastPathComponent == "Library" {
-                walker.skipDescendants()
-                continue
+        FolderWalk.walk(context.home, cancel: context.cancel) { folder in
+            let large = folder.entries.filter { $0.kind == .file && !$0.isHidden && $0.allocated >= threshold }.map { file in
+                Candidate(url: folder.url(file), date: file.modified,
+                          detail: folder.path.replacingOccurrences(of: context.home.path, with: "~"), knownSize: file.allocated)
             }
-            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true,
-                  let size = values.totalFileAllocatedSize, Int64(size) >= threshold else { continue }
-            let folder = url.deletingLastPathComponent().path.replacingOccurrences(of: context.home.path, with: "~")
-            found.append(Candidate(url: url, date: values.contentModificationDate, detail: folder, knownSize: Int64(size)))
+            if !large.isEmpty { lock.withLock { found += large } }
+            return folder.entries.filter {
+                $0.kind == .folder && !$0.isHidden && !(folder.depth == 0 && $0.name == "Library") && !FolderWalk.isPackage($0, in: folder)
+            }
         }
         return found
     }

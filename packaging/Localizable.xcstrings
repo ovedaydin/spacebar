@@ -278,6 +278,56 @@
         }
       }
     },
+    "%@ cleaned. %@ starts at %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bereinigt. %@ beginnt bei %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ cleaned. %2$@ starts at %3$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ limpiados. %@ empieza en %@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ temizlendi. %@ rütbesi %@ ile başlar."
+          }
+        }
+      }
+    },
+    "%@ cleaned. That's the highest rank.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bereinigt. Das ist der höchste Rang."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ limpiados. Es el rango más alto."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ temizlendi. Bu en yüksek rütbe."
+          }
+        }
+      }
+    },
     "%@ couldn't start": {
       "localizations": {
         "de": {
@@ -2262,6 +2312,70 @@
         }
       }
     },
+    "%lld targeted · %@": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld anvisiert · %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld anvisiert · %@"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld targeted · %2$@"
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld objetivo · %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld objetivos · %@"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hedef · %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hedef · %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld total, %lld in use": {
       "localizations": {
         "de": {
@@ -2992,6 +3106,28 @@
         }
       }
     },
+    "AI Coding Tools": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Programmierwerkzeuge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas de programación con IA"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapay Zekâ Kodlama Araçları"
+          }
+        }
+      }
+    },
     "Account type unknown, so it's kept": {
       "localizations": {
         "de": {
@@ -3102,6 +3238,28 @@
         }
       }
     },
+    "Admiral": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admiral"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almirante"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amiral"
+          }
+        }
+      }
+    },
     "Alerts": {
       "localizations": {
         "de": {
@@ -3142,6 +3300,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm Türler"
+          }
+        }
+      }
+    },
+    "All clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles sauber"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo limpio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tertemiz"
           }
         }
       }
@@ -3324,6 +3504,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hiçbir öykünücünün kullanmadığı Android sistem görüntüleri, eski Android build-tools ve öykünücüleri, fazladan Xcode kopyaları, eski JetBrains IDE verileri, indirilmiş yapay zekâ modelleri, eski Homebrew sürümleri, sıkıştırılmaya değer git depoları ve büyük Git LFS önbellekleri. Kullandığınız Xcode ve kullanımdaki Homebrew sürümleri asla önerilmez. git gc ve git lfs prune Spacebar'ın içinde değil, Terminal'de çalışır."
+          }
+        }
+      }
+    },
+    "Antigravity conversation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity-Unterhaltung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación de Antigravity"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity konuşması"
+          }
+        }
+      }
+    },
+    "Antigravity log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity-Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro de Antigravity"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity günlüğü"
           }
         }
       }
@@ -3919,6 +4143,28 @@
         }
       }
     },
+    "Autopilot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autopilot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piloto automático"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik Pilot"
+          }
+        }
+      }
+    },
     "Available space in the menu bar, and an alert before your disk fills up.": {
       "localizations": {
         "de": {
@@ -3959,6 +4205,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri"
+          }
+        }
+      }
+    },
+    "Back to the solar system (Esc)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zum Sonnensystem (Esc)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver al sistema solar (Esc)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güneş sistemine dön (Esc)"
           }
         }
       }
@@ -4167,6 +4435,28 @@
         }
       }
     },
+    "Cache Sweeper": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache-Feger"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barrendero de cachés"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önbellek Süpürücü"
+          }
+        }
+      }
+    },
     "Cached attachments older than a year · %@": {
       "localizations": {
         "de": {
@@ -4366,6 +4656,28 @@
         }
       }
     },
+    "Cadet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadett"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadete"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadet"
+          }
+        }
+      }
+    },
     "Can be removed": {
       "localizations": {
         "de": {
@@ -4472,6 +4784,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vazgeç"
+          }
+        }
+      }
+    },
+    "Captain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitän"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitán"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaptan"
+          }
+        }
+      }
+    },
+    "Captain's Log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logbuch des Kapitäns"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuaderno de bitácora"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaptanın Seyir Defteri"
           }
         }
       }
@@ -4718,6 +5074,138 @@
         }
       }
     },
+    "Claude Code %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code %@"
+          }
+        }
+      }
+    },
+    "Claude conversation (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Unterhaltung (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación de Claude (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude konuşması (%@)"
+          }
+        }
+      }
+    },
+    "Claude debug log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Debug-Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro de depuración de Claude"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude hata ayıklama günlüğü"
+          }
+        }
+      }
+    },
+    "Claude scratch files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien von Claude"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos temporales de Claude"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude geçici dosyaları"
+          }
+        }
+      }
+    },
+    "Claude scratch files (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien von Claude (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos temporales de Claude (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude geçici dosyaları (%@)"
+          }
+        }
+      }
+    },
+    "Claude undo history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Rückgängig-Verlauf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial de deshacer de Claude"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude geri alma geçmişi"
+          }
+        }
+      }
+    },
     "Clean": {
       "localizations": {
         "de": {
@@ -4860,6 +5348,28 @@
         }
       }
     },
+    "Clean an app's cache": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereinige den Cache einer App"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpia la caché de una app"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir uygulamanın önbelleğini temizleyin"
+          }
+        }
+      }
+    },
     "Clean files you choose: for example old DMGs in Downloads, or screenshots on the Desktop": {
       "localizations": {
         "de": {
@@ -4882,6 +5392,50 @@
         }
       }
     },
+    "Clean less than 100 MB. Small cleans count too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereinige weniger als 100 MB. Auch kleine Bereinigungen zählen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpia menos de 100 MB. Las limpiezas pequeñas también cuentan."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100 MB'tan az temizleyin. Küçük temizlikler de sayılır."
+          }
+        }
+      }
+    },
+    "Clean old logs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereinige alte Protokolle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpia registros antiguos"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eski günlükleri temizleyin"
+          }
+        }
+      }
+    },
     "Clean safe items once a week": {
       "localizations": {
         "de": {
@@ -4900,6 +5454,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Güvenli öğeleri haftada bir temizle"
+          }
+        }
+      }
+    },
+    "Clean something you found in Space Explorer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereinige etwas, das du im Speicher-Explorer gefunden hast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpia algo que hayas encontrado en el Explorador de espacio"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alan Gezgini'nde bulduğunuz bir şeyi temizleyin"
+          }
+        }
+      }
+    },
+    "Clean your disk like a game: fly through a 3D solar system where each planet is a cleanup category. The same rules and confirmations apply.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereinige dein Volume wie in einem Spiel: Flieg durch ein 3D-Sonnensystem, in dem jeder Planet eine Bereinigungskategorie ist. Es gelten dieselben Regeln und Bestätigungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpia tu disco como en un juego: vuela por un sistema solar en 3D donde cada planeta es una categoría de limpieza. Se aplican las mismas reglas y confirmaciones."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskinizi oyun oynar gibi temizleyin: Her gezegenin bir temizlik kategorisi olduğu 3B güneş sisteminde uçun. Aynı kurallar ve onaylar geçerlidir."
           }
         }
       }
@@ -5124,6 +5722,104 @@
         }
       }
     },
+    "Clear Targets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziele aufheben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar objetivos"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedefleri Kaldır"
+          }
+        }
+      }
+    },
+    "Cleared %lld pieces of junk": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Stück Schrott beseitigt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Stücke Schrott beseitigt"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cleared %lld piece of junk"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cleared %lld pieces of junk"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trozo de chatarra eliminado"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trozos de chatarra eliminados"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld parça çöp temizlendi"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld parça çöp temizlendi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Cleared on restart": {
       "localizations": {
         "de": {
@@ -5190,6 +5886,28 @@
         }
       }
     },
+    "Click a planet to fly there. Drag to look around, scroll to zoom.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klick auf einen Planeten, um hinzufliegen. Ziehen zum Umsehen, Scrollen zum Zoomen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en un planeta para volar hasta él. Arrastra para mirar alrededor y desplázate para hacer zoom."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uçmak için bir gezegene tıklayın. Etrafa bakmak için sürükleyin, yakınlaştırmak için kaydırın."
+          }
+        }
+      }
+    },
     "Cloud storage synced with another service": {
       "localizations": {
         "de": {
@@ -5212,6 +5930,116 @@
         }
       }
     },
+    "Codex archived conversations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivierte Codex-Unterhaltungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversaciones archivadas de Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivlenmiş Codex konuşmaları"
+          }
+        }
+      }
+    },
+    "Codex conversations (%@-%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex-Unterhaltungen (%1$@-%2$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversaciones de Codex (%1$@-%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex konuşmaları (%1$@-%2$@)"
+          }
+        }
+      }
+    },
+    "Codex generated images": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Codex erzeugte Bilder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imágenes generadas con Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex ile oluşturulan görüntüler"
+          }
+        }
+      }
+    },
+    "Codex log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex-Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro de Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex günlüğü"
+          }
+        }
+      }
+    },
+    "Codex temporary files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien von Codex"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos temporales de Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex geçici dosyaları"
+          }
+        }
+      }
+    },
     "Command line": {
       "localizations": {
         "de": {
@@ -5230,6 +6058,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Komut satırı"
+          }
+        }
+      }
+    },
+    "Commander": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommandant"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comandante"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komutan"
           }
         }
       }
@@ -5565,6 +6415,28 @@
         }
       }
     },
+    "Counts what the cleans in History deleted or moved to the Trash. There's no hurry: clean when it's worth it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählt, was die Bereinigungen im Verlauf gelöscht oder in den Papierkorb bewegt haben. Keine Eile: Bereinige, wenn es sich lohnt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta lo que las limpiezas del historial eliminaron o movieron a la papelera. Sin prisa: limpia cuando valga la pena."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmiş'teki temizliklerin sildiği veya Çöp Sepeti'ne taşıdığı her şeyi sayar. Acele yok: Değdiğinde temizleyin."
+          }
+        }
+      }
+    },
     "Data apps keep for all users in /Library/Application Support.": {
       "localizations": {
         "de": {
@@ -5671,6 +6543,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarih"
+          }
+        }
+      }
+    },
+    "Deep Space Explorer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weltraumforscher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explorador del espacio profundo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derin Uzay Kâşifi"
           }
         }
       }
@@ -6541,6 +7435,28 @@
         }
       }
     },
+    "Dry Run: nothing gets removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probelauf: Es wird nichts entfernt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulación: no se elimina nada"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deneme çalıştırması: hiçbir şey silinmez"
+          }
+        }
+      }
+    },
     "Dry run": {
       "localizations": {
         "de": {
@@ -6779,6 +7695,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Her silme işlemi ~/Library/Logs/Spacebar/operations.log dosyasına kaydedilir."
+          }
+        }
+      }
+    },
+    "Earned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conseguido"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kazanıldı"
           }
         }
       }
@@ -7223,6 +8161,28 @@
         }
       }
     },
+    "Farewell, Old Friend": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leb wohl, alter Freund"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adiós, viejo amigo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elveda Eski Dost"
+          }
+        }
+      }
+    },
     "Files go to the Trash and library videos to Recently Deleted in Photos, so you can still get them back. They're also listed in History.": {
       "localizations": {
         "de": {
@@ -7483,6 +8443,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bitir"
+          }
+        }
+      }
+    },
+    "Finish your first clean": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließe deine erste Bereinigung ab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completa tu primera limpieza"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk temizliğinizi tamamlayın"
+          }
+        }
+      }
+    },
+    "First Contact": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erster Kontakt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer contacto"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk Temas"
+          }
+        }
+      }
+    },
+    "Fly to this planet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu diesem Planeten fliegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volar a este planeta"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gezegene uç"
           }
         }
       }
@@ -8905,6 +9931,28 @@
         }
       }
     },
+    "It changed since the last scan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit dem letzten Scan geändert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha cambiado desde el último análisis"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son taramadan beri değişti"
+          }
+        }
+      }
+    },
     "It has changes that aren't uploaded yet": {
       "localizations": {
         "de": {
@@ -9191,6 +10239,28 @@
         }
       }
     },
+    "Keeper of the Stars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hüter der Sterne"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardián de las estrellas"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yıldızların Koruyucusu"
+          }
+        }
+      }
+    },
     "LM Studio model by %@ · downloaded %@": {
       "localizations": {
         "de": {
@@ -9369,6 +10439,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başlatma aracısı"
+          }
+        }
+      }
+    },
+    "Leave Space Mode and open this category's page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weltraummodus verlassen und die Seite dieser Kategorie öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir del modo espacial y abrir la página de esta categoría"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzay Modu'ndan çık ve bu kategorinin sayfasını aç"
+          }
+        }
+      }
+    },
+    "Let automatic cleaning do a clean": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass die automatische Bereinigung einmal arbeiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que la limpieza automática haga una limpieza"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik temizliğin bir temizlik yapmasına izin verin"
           }
         }
       }
@@ -10662,6 +11776,28 @@
         }
       }
     },
+    "Move something to the Trash, where you can still put it back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewege etwas in den Papierkorb, von wo du es noch zurücklegen kannst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mueve algo a la papelera, desde donde aún puedes recuperarlo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir şeyi, hâlâ geri koyabileceğiniz Çöp Sepeti'ne taşıyın"
+          }
+        }
+      }
+    },
     "Move to Trash": {
       "localizations": {
         "de": {
@@ -11088,6 +12224,28 @@
         }
       }
     },
+    "Navigator": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigator"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navegante"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seyrüseferci"
+          }
+        }
+      }
+    },
     "Needs Full Disk Access": {
       "localizations": {
         "de": {
@@ -11172,6 +12330,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni Kural…"
+          }
+        }
+      }
+    },
+    "New rank: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Rang: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo rango: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni rütbe: %@"
           }
         }
       }
@@ -11594,6 +12774,28 @@
         }
       }
     },
+    "Not a temporary folder of Claude Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein temporärer Ordner von Claude Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es una carpeta temporal de Claude Code"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code'un geçici klasörü değil"
+          }
+        }
+      }
+    },
     "Not an Android emulator": {
       "localizations": {
         "de": {
@@ -11656,6 +12858,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir Uygulamalar klasöründeki uygulama değil"
+          }
+        }
+      }
+    },
+    "Not earned yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht erreicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no conseguido"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kazanılmadı"
           }
         }
       }
@@ -12380,6 +13604,28 @@
         }
       }
     },
+    "Old version · replaced by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alte Version · ersetzt durch %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión antigua · sustituida por %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eski sürüm · yerini %@ aldı"
+          }
+        }
+      }
+    },
     "Older version: newer %@ data exists": {
       "localizations": {
         "de": {
@@ -12448,6 +13694,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık"
+          }
+        }
+      }
+    },
+    "One Small Step": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kleiner Schritt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un pequeño paso"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük Bir Adım"
           }
         }
       }
@@ -12756,6 +14024,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sistem Ayarları'nı Aç"
+          }
+        }
+      }
+    },
+    "Open as a List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Liste öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir como lista"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste Olarak Aç"
           }
         }
       }
@@ -13289,6 +14579,28 @@
         }
       }
     },
+    "Pilot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piloto"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilot"
+          }
+        }
+      }
+    },
     "Practice first: cleaning only shows what it would remove.": {
       "localizations": {
         "de": {
@@ -13669,6 +14981,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aralık"
+          }
+        }
+      }
+    },
+    "Rank: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rang: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rango: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rütbe: %@"
           }
         }
       }
@@ -15050,6 +16384,28 @@
         }
       }
     },
+    "Show Space Mode in the sidebar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weltraummodus in der Seitenleiste anzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el modo espacial en la barra lateral"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzay Modu'nu kenar çubuğunda göster"
+          }
+        }
+      }
+    },
     "Show Spacebar in the menu bar": {
       "localizations": {
         "de": {
@@ -15632,6 +16988,28 @@
         }
       }
     },
+    "Simulation only. Nothing was removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur eine Simulation. Es wurde nichts entfernt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo una simulación. No se eliminó nada."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca simülasyon. Hiçbir şey silinmedi."
+          }
+        }
+      }
+    },
     "Simulator": {
       "localizations": {
         "de": {
@@ -15796,6 +17174,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Skipped: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersprungen: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitido: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlandı: %@"
           }
         }
       }
@@ -16016,6 +17416,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alan Gezgini"
+          }
+        }
+      }
+    },
+    "Space Mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weltraummodus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo espacial"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzay Modu"
           }
         }
       }
@@ -16416,6 +17838,28 @@
         }
       }
     },
+    "Star Chart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sternenkarte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa estelar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yıldız Haritası"
+          }
+        }
+      }
+    },
     "Start Docker to see what can be pruned": {
       "localizations": {
         "de": {
@@ -16576,6 +18020,28 @@
         }
       }
     },
+    "Still running": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft noch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía en ejecución"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hâlâ çalışıyor"
+          }
+        }
+      }
+    },
     "Stopped containers": {
       "localizations": {
         "de": {
@@ -16726,6 +18192,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şu süredir kullanılmayan öğeleri öner"
+          }
+        }
+      }
+    },
+    "Suggested": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgeschlagen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugerido"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önerilen"
           }
         }
       }
@@ -16928,6 +18416,50 @@
         }
       }
     },
+    "Target Suggested": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge anvisieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apuntar a lo sugerido"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önerilenleri Hedefle"
+          }
+        }
+      }
+    },
+    "Target just what Spacebar suggests cleaning here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur anvisieren, was Spacebar hier zum Bereinigen vorschlägt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apuntar solo a lo que Spacebar sugiere limpiar aquí"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Spacebar'ın burada temizlemeyi önerdiklerini hedefle"
+          }
+        }
+      }
+    },
     "Temporary files": {
       "localizations": {
         "de": {
@@ -16968,6 +18500,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uygulamaların otomatik olarak yeniden oluşturduğu geçici dosyalar. Apple sistem önbelleklerinin çoğuna dokunulmaz, çünkü bazıları durum bilgisi tutar."
+          }
+        }
+      }
+    },
+    "Temporary · not used for a week or more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporär · seit mindestens einer Woche nicht benutzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporal · sin usar desde hace una semana o más"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçici · bir haftadır veya daha uzun süredir kullanılmadı"
+          }
+        }
+      }
+    },
+    "Temporary · used recently, a session may still need it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporär · kürzlich benutzt, eine Sitzung braucht es vielleicht noch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporal · usado hace poco, puede que una sesión aún lo necesite"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçici · yakın zamanda kullanıldı, bir oturumun hâlâ ihtiyacı olabilir"
           }
         }
       }
@@ -17034,6 +18610,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu Spacebar."
+          }
+        }
+      }
+    },
+    "The %lld largest are in orbit. %lld more are only in this list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die %lld größten sind in der Umlaufbahn. %lld weitere stehen nur in dieser Liste."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The %1$lld largest are in orbit. %2$lld more are only in this list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los %lld más grandes están en órbita. Otros %lld solo están en esta lista."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük %lld öğe yörüngede. %lld öğe daha yalnızca bu listede."
           }
         }
       }
@@ -17822,6 +19426,28 @@
         }
       }
     },
+    "Uncharted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerforscht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin explorar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keşfedilmemiş"
+          }
+        }
+      }
+    },
     "Undo Last Clean (Put Back)": {
       "localizations": {
         "de": {
@@ -17928,6 +19554,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uygulamayı Kaldır…"
+          }
+        }
+      }
+    },
+    "Uninstall an app with its leftovers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deinstalliere eine App samt ihren Resten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desinstala una app con sus restos"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir uygulamayı kalıntılarıyla birlikte kaldırın"
           }
         }
       }
@@ -18262,6 +19910,28 @@
         }
       }
     },
+    "Used in the last day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am letzten Tag benutzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usado en el último día"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son bir gün içinde kullanıldı"
+          }
+        }
+      }
+    },
     "Used space": {
       "localizations": {
         "de": {
@@ -18470,6 +20140,28 @@
         }
       }
     },
+    "Way Back Home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Weg zurück"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El camino de vuelta"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eve Dönüş Yolu"
+          }
+        }
+      }
+    },
     "Web cache": {
       "localizations": {
         "de": {
@@ -18554,6 +20246,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spacebar'a Hoş Geldiniz"
+          }
+        }
+      }
+    },
+    "What Claude Code, Codex and Antigravity leave behind. Suggested: temporary files idle for a week and old Claude Code versions. Conversations are for you to review. Settings and memories are never listed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Claude Code, Codex und Antigravity zurücklassen. Vorgeschlagen: seit einer Woche unbenutzte temporäre Dateien und alte Claude-Code-Versionen. Unterhaltungen sind zum Prüfen da. Einstellungen und Memorys werden nie gelistet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que dejan Claude Code, Codex y Antigravity. Se sugieren archivos temporales sin usar desde hace una semana y versiones antiguas de Claude Code. Las conversaciones son para que las revises. Los ajustes y memorias nunca se muestran."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code, Codex ve Antigravity'nin geride bıraktıkları. Önerilenler: bir haftadır kullanılmayan geçici dosyalar ve eski Claude Code sürümleri. Konuşmalar incelemeniz içindir. Ayarlar ve bellekler asla listelenmez."
           }
         }
       }
@@ -19348,6 +21062,28 @@
         }
       }
     },
+    "Your history · can't be reopened or resumed once removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Verlauf · kann nach dem Entfernen nicht mehr geöffnet oder fortgesetzt werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu historial · no se puede volver a abrir ni continuar una vez eliminado"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmişiniz · kaldırıldıktan sonra yeniden açılamaz veya sürdürülemez"
+          }
+        }
+      }
+    },
     "Your home folder": {
       "localizations": {
         "de": {
@@ -19476,6 +21212,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parolalarınız ve anahtarlarınız"
+          }
+        }
+      }
+    },
+    "Your rank and achievements": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Rang und deine Erfolge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu rango y tus logros"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rütbeniz ve başarılarınız"
           }
         }
       }

@@ -80,6 +80,22 @@ public enum ResourceBudget {
     /// Scanner threads across all scans at once: `threads` in total, not per scan.
     static let workerSlots = DispatchSemaphore(value: threads)
 
+    /// Lets a waiting scan have this thread's slot for a while (they queue in order; without anyone
+    /// waiting it costs nothing). Called between folders, so a long scan doesn't hold up a short one.
+    static func yieldSlot() {
+        workerSlots.signal()
+        workerSlots.wait()
+    }
+
+    /// Waits on a locked `condition` without holding a slot: an idle thread shouldn't keep others out.
+    static func idle(_ condition: NSCondition) {
+        workerSlots.signal()
+        condition.wait()
+        condition.unlock()
+        workerSlots.wait()
+        condition.lock()
+    }
+
     private static let queue: OperationQueue = {
         let queue = OperationQueue()
         queue.name = "Spacebar.heavy"

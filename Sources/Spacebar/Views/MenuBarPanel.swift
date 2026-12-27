@@ -196,6 +196,7 @@ struct SettingsView: View {
     @AppStorage(Preferences.autoEmptyTrashed) private var autoEmptyTrashed = false
     @AppStorage(Preferences.forgottenReminders) private var forgottenReminders = true
     @AppStorage(Preferences.weeklySummary) private var weeklySummary = false
+    @AppStorage(Preferences.spaceMode) private var spaceMode = false
 
     var body: some View {
         Form {
@@ -236,6 +237,11 @@ struct SettingsView: View {
                     Text("6 months").tag(180)
                 }
                 Toggle("Dry run: only show what would be removed", isOn: $model.dryRun)
+            }
+            Section("Space Mode") {
+                Toggle("Show Space Mode in the sidebar", isOn: $spaceMode)
+                Text("Clean your disk like a game: fly through a 3D solar system where each planet is a cleanup category. The same rules and confirmations apply.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Exclusions") {
                 if model.exclusions.isEmpty {

@@ -68,6 +68,8 @@ public enum PathRules {
             let prefix = "/" + parts[1..<(cellar - 1)].joined(separator: "/")
             let linked = URL(fileURLWithPath: "\(prefix)/opt/\(parts[cellar])").resolvingSymlinksInPath().lastPathComponent
             return linked == parts[cellar + 1] ? String(localized: "The version Homebrew is using") : nil
+        case .aiToolTemp:
+            return isClaudeSessionFolder(url) ? nil : String(localized: "Not a temporary folder of Claude Code")
         case .gitCompact:
             return url.lastPathComponent == ".git" ? nil : String(localized: "Not a git repository")
         case .gitLFSPrune:
@@ -143,7 +145,7 @@ public enum PathRules {
         case .mailAttachments, .mailAttachmentsOlderThan:
             return inHome && lower.count == 4 && lower.starts(with: ["library", "mail"]) && lower[2].hasPrefix("v")
                 ? nil : String(localized: "Not a Mail account folder")
-        case .simulatorRuntime, .file, .dockerPrune, .timeMachineSnapshots, .photoAsset, .homebrewKeg, .gitCompact, .gitLFSPrune,
+        case .simulatorRuntime, .file, .dockerPrune, .timeMachineSnapshots, .photoAsset, .homebrewKeg, .aiToolTemp, .gitCompact, .gitLFSPrune,
              .messagesAttachments:
             break
         }
@@ -190,7 +192,30 @@ public enum PathRules {
         if lower.count <= 6 && lower.starts(with: ["library", "containers"]) && !containerCaches {
             return String(localized: "An app's data container. Removing it erases that app's data")
         }
-        return neverTouchReason(lower)
+        return neverTouchReason(lower) ?? protectedContentsReason(lower)
+    }
+
+    /// Exactly /private/tmp/claude-<user>/<project>/<session>, a real folder of this user. /private/tmp is
+    /// open to every account, so links are followed first and the owner is checked.
+    static func isClaudeSessionFolder(_ url: URL) -> Bool {
+        guard let real = realpath(url.deletingLastPathComponent().path, nil) else { return false }
+        defer { free(real) }
+        let root = AICodingTools.claudeTemporary.path
+        let parent = String(cString: real)
+        guard parent.hasPrefix(root + "/"), !parent.dropFirst(root.count + 1).contains("/") else { return false }
+        return [root, parent, parent + "/" + url.lastPathComponent].allSatisfy { path in
+            var info = stat()
+            return lstat(path, &info) == 0 && info.st_mode & S_IFMT == S_IFDIR && info.st_uid == getuid()
+        }
+    }
+
+    /// A folder that holds something never removed can't go either (e.g. ~/.ollama with its models).
+    static func protectedContentsReason(_ lower: [String]) -> String? {
+        let prefix = lower.joined(separator: "/") + "/"
+        let holds = neverTouch.contains {
+            $0.lowercased().hasPrefix(prefix) && FileManager.default.fileExists(atPath: home.appendingPathComponent($0).path)
+        }
+        return holds ? String(localized: "Protected data") : nil
     }
 
     static func neverTouchReason(_ lower: [String]) -> String? {

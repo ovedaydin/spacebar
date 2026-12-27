@@ -28,6 +28,8 @@ enum ScanCache {
             var previousMeasured: Date?
             /// FSEvents position just before it was measured (see ExplorerModel.catchUp).
             var eventID: UInt64? = nil
+            /// Saves asking the disk about every path when loading.
+            var isFolder: Bool? = nil
         }
 
         var version = ScanCache.version
@@ -124,9 +126,12 @@ enum ScanCache {
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
+    /// One at a time and in order, so an older result never replaces a newer one.
+    private static let writes = DispatchQueue(label: "Spacebar.ScanCache", qos: .utility)
+
     private static func write<T: Encodable & Sendable>(_ value: T, to name: String) {
         let url = directory.appendingPathComponent(name)
-        Task.detached(priority: .utility) {
+        writes.async {
             guard let data = try? JSONEncoder().encode(value) else { return }
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? data.write(to: url, options: .atomic)

@@ -171,29 +171,33 @@ enum DeveloperTools {
     static func looseObjects(_ git: URL) -> (bytes: Int64, packs: Int) {
         let objects = git.appendingPathComponent("objects")
         var bytes: Int64 = 0
-        for folder in list(objects) where folder.lastPathComponent.count == 2 {
-            for file in list(folder) {
-                bytes += Int64((try? file.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0)
-            }
+        let reader = FolderReader()
+        for folder in reader.entries(objects.path) ?? [] where folder.kind == .folder && folder.name.count == 2 {
+            bytes += (reader.entries(objects.path + "/" + folder.name) ?? []).reduce(0) { $0 + $1.allocated }
         }
-        let packs = list(objects.appendingPathComponent("pack")).filter { $0.pathExtension == "pack" }.count
+        let packs = (reader.entries(objects.path + "/pack") ?? []).filter { $0.name.hasSuffix(".pack") }.count
         return (bytes, packs)
     }
 
     static func gitRepositories(home: URL, cancel: CancelToken?) -> [Candidate] {
-        guard let walker = fm.enumerator(at: home, includingPropertiesForKeys: [.isDirectoryKey],
-                                         options: [.skipsPackageDescendants], errorHandler: { _, _ in true }) else { return [] }
-        var result: [Candidate] = []
         let skipped: Set<String> = ["Library", ".Trash", "node_modules", ".cache", ".npm", ".gradle", ".android", ".cocoapods"]
-        while let url = walker.nextObject() as? URL {
-            if cancel?.isCancelled == true { break }
-            let name = url.lastPathComponent
-            if skipped.contains(name) { walker.skipDescendants(); continue }
-            guard name == ".git" else {
-                if name.hasPrefix(".") && walker.level > 1 { walker.skipDescendants() }
-                continue
+        let lock = NSLock()
+        var found: [URL] = []
+        FolderWalk.walk(home, cancel: cancel) { folder in
+            if let git = folder.entries.first(where: { $0.name == ".git" && $0.kind == .folder }) {
+                lock.withLock { found.append(folder.url(git)) }
             }
-            walker.skipDescendants()
+            return folder.entries.filter {
+                $0.kind == .folder && $0.name != ".git" && !skipped.contains($0.name)
+                    && !($0.name.hasPrefix(".") && folder.depth > 0) && !FolderWalk.isPackage($0, in: folder)
+            }
+        }
+        let repositories = found.sorted { $0.path < $1.path }
+        let loose = ResourceBudget.map(repositories) { looseObjects($0) }
+
+        var result: [Candidate] = []
+        for (url, (bytes, packs)) in zip(repositories, loose) {
+            if cancel?.isCancelled == true { break }
             let repo = url.deletingLastPathComponent()
             let location = repo.path.replacingOccurrences(of: home.path, with: "~")
             // Git LFS keeps every large-file version it fetched; prune drops the old ones.
@@ -204,7 +208,6 @@ enum DeveloperTools {
                                         detail: String(localized: "\(location) · \(ByteFormat.string(lfsBytes)) of large files cached · git lfs prune runs in Terminal and keeps what recent commits need"),
                                         knownSize: lfsBytes, kind: .gitLFSPrune))
             }
-            let (bytes, packs) = looseObjects(url)
             guard bytes >= 50_000_000 || packs >= 20 else { continue }
             result.append(Candidate(url: url, name: "\(repo.lastPathComponent) (git)",
                                     detail: String(localized: "\(location) · \(ByteFormat.string(bytes)) not packed, \(packs) pack files · git gc runs in Terminal"),

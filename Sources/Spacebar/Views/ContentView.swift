@@ -10,6 +10,7 @@ enum Route: Hashable {
     case media
     case offload
     case spaceSettings
+    case space
     case category(String)
 }
 
@@ -18,6 +19,9 @@ struct ContentView: View {
     @EnvironmentObject private var explorer: ExplorerModel
     @State private var route: Route? = ContentView.initialRoute
     @AppStorage(Preferences.onboardingDone) private var onboardingDone = false
+    @AppStorage(Preferences.spaceMode) private var spaceMode = false
+    /// Space Mode shows a clean's effects before its report.
+    @State private var holdsReport = false
     @Environment(\.openWindow) private var openWindow
 
     /// SPACEBAR_ROUTE=explorer|<category id> opens a specific page (development aid).
@@ -29,6 +33,7 @@ struct ContentView: View {
         case "apps": return .apps
         case "media": return .media
         case "offload": return .offload
+        case "space": return .space
         case let id?: return .category(id)
         }
     }
@@ -40,6 +45,7 @@ struct ContentView: View {
                     Label("Overview", systemImage: "internaldrive").tag(Route.overview)
                     Label("Space Explorer", systemImage: "chart.bar.doc.horizontal").tag(Route.explorer)
                     Label("App Storage", systemImage: "square.stack.3d.up").tag(Route.apps)
+                    if spaceMode { Label("Space Mode", systemImage: "globe.americas.fill").tag(Route.space) }
                 }
                 Section("Tools") {
                     Label("Media Review", systemImage: "photo.stack").tag(Route.media)
@@ -74,6 +80,7 @@ struct ContentView: View {
             case .media: MediaReviewView()
             case .offload: OffloadView()
             case .spaceSettings: SpaceSettingsView()
+            case .space: SpaceModeView(holdsReport: $holdsReport)
             case .category(let id): CategoryView(category: model.category(id)!)
             }
         }
@@ -96,7 +103,8 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: DebugSnapshot.routeNotification)) { note in
             guard let id = note.object as? String else { return }
             let pages: [String: Route] = ["overview": .overview, "explorer": .explorer, "history": .history,
-                                          "apps": .apps, "media": .media, "offload": .offload, "settings": .spaceSettings]
+                                          "apps": .apps, "media": .media, "offload": .offload, "settings": .spaceSettings,
+                                          "space": .space]
             route = pages[id] ?? .category(id)
         }
         .onReceive(NotificationCenter.default.publisher(for: DebugSnapshot.dumpNotification)) { note in debugDump(note) }
@@ -160,6 +168,7 @@ struct ContentView: View {
         .onChange(of: model.rules) { _ in
             if case .category(let id) = route, model.category(id) == nil { route = .overview }
         }
+        .onChange(of: spaceMode) { on in if !on && route == .space { route = .overview } }
         .sheet(item: Binding(get: { model.uninstalling.map(UninstallTarget.init) },
                              set: { if $0 == nil { model.uninstalling = nil } })) { target in
             UninstallView(app: target.app).environmentObject(model)
@@ -190,7 +199,7 @@ struct ContentView: View {
                 }
             }
         }
-        .alert(model.report?.title ?? "", isPresented: Binding(get: { model.report != nil },
+        .alert(model.report?.title ?? "", isPresented: Binding(get: { model.report != nil && !holdsReport },
                                                                 set: { if !$0 { model.report = nil } }),
                presenting: model.report) { report in
             let trashed = report.trashedItems.reduce(Int64(0)) { $0 + $1.bytes }
