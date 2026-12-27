@@ -19020,24 +19020,24 @@
         }
       }
     },
-    "What Claude Code, Codex and Antigravity leave behind. Suggested: scratch files, temporary copies and logs idle for a week, and old Claude Code versions. Conversations are listed for you to review. Settings, sign-ins and memories are never listed.": {
+    "What Claude Code, Codex and Antigravity leave behind. Suggested: temporary files idle for a week and old Claude Code versions. Conversations are for you to review. Settings and memories are never listed.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was Claude Code, Codex und Antigravity zurücklassen. Vorgeschlagen: Arbeitsdateien, temporäre Kopien und Protokolle, die seit einer Woche unbenutzt sind, sowie alte Claude-Code-Versionen. Unterhaltungen werden zum Prüfen aufgelistet. Einstellungen, Anmeldungen und Memorys werden nie aufgelistet."
+            "value": "Was Claude Code, Codex und Antigravity zurücklassen. Vorgeschlagen: seit einer Woche unbenutzte temporäre Dateien und alte Claude-Code-Versionen. Unterhaltungen sind zum Prüfen da. Einstellungen und Memorys werden nie gelistet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que dejan Claude Code, Codex y Antigravity. Se sugieren: archivos de trabajo, copias temporales y registros sin usar desde hace una semana, y versiones antiguas de Claude Code. Las conversaciones se muestran para que las revises. Los ajustes, inicios de sesión y memorias nunca se muestran."
+            "value": "Lo que dejan Claude Code, Codex y Antigravity. Se sugieren archivos temporales sin usar desde hace una semana y versiones antiguas de Claude Code. Las conversaciones son para que las revises. Los ajustes y memorias nunca se muestran."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code, Codex ve Antigravity'nin geride bıraktıkları. Önerilenler: bir haftadır kullanılmayan geçici dosyalar, geçici kopyalar ve günlükler ile eski Claude Code sürümleri. Konuşmalar incelemeniz için listelenir. Ayarlar, oturum bilgileri ve bellekler asla listelenmez."
+            "value": "Claude Code, Codex ve Antigravity'nin geride bıraktıkları. Önerilenler: bir haftadır kullanılmayan geçici dosyalar ve eski Claude Code sürümleri. Konuşmalar incelemeniz içindir. Ayarlar ve bellekler asla listelenmez."
           }
         }
       }

@@ -50,6 +50,52 @@ final class SafetyTests: XCTestCase {
         XCTAssertFalse(DuplicateFolders.sameContents(a, b))
     }
 
+    func testFolderWalkSeesWhatFileManagerSees() throws {
+        let fixture = try Fixture()
+        for index in 0..<300 { try fixture.file("many/file \(index) ü", bytes: index) }
+        try fixture.file("a/.hidden/x", bytes: 5)
+        try fixture.file("a/b/c/deep", bytes: 200_000)
+        try fixture.file("App.app/Contents/x", bytes: 1)
+        try FileManager.default.createSymbolicLink(at: fixture.root.appendingPathComponent("loop"), withDestinationURL: fixture.root)
+        let lock = NSLock()
+        var found: [String: Int64] = [:]
+        var packages: [String] = []
+        FolderWalk.walk(fixture.root, cancel: nil) { folder in
+            lock.withLock {
+                for entry in folder.entries where entry.kind == .file { found[folder.path(entry)] = entry.size }
+                packages += folder.entries.filter { FolderWalk.isPackage($0, in: folder) }.map(\.name)
+            }
+            return folder.entries
+        }
+        XCTAssertEqual(packages, ["App.app"])
+        var expected: [String: Int64] = [:]
+        for path in try FileManager.default.subpathsOfDirectory(atPath: fixture.root.path) {
+            let url = fixture.root.appendingPathComponent(path)
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            if values.isRegularFile == true { expected[url.path] = Int64(values.fileSize ?? 0) }
+        }
+        XCTAssertEqual(found.count, 303)
+        XCTAssertEqual(found, expected)
+    }
+
+    func testFileContents() throws {
+        let fixture = try Fixture()
+        for size in [0, 1, 70_000, 1 << 20, (1 << 20) + 1, 3_000_000] {
+            let a = try fixture.file("a", bytes: size), b = try fixture.file("b", bytes: size)
+            XCTAssertTrue(FileContents.areEqual(a.path, b.path, size: Int64(size)), "\(size)")
+            XCTAssertEqual(DuplicateFinder.hash(a, partial: false), DuplicateFinder.hash(b, partial: false))
+            try fixture.file("b", bytes: size + 1)
+            XCTAssertFalse(FileContents.areEqual(a.path, b.path, size: Int64(size)), "\(size) and one more")
+            var read = 0
+            XCTAssertTrue(FileContents.read(a.path) { read += $0.count })
+            XCTAssertEqual(read, size)
+            read = 0
+            XCTAssertTrue(FileContents.readEnds(a.path) { read += $0.count })
+            XCTAssertEqual(read, min(size, 128 * 1024))
+        }
+        XCTAssertFalse(FileContents.areEqual("/no/such", "/no/such", size: 0))
+    }
+
     func testFoldersHoldingProtectedDataStay() throws {
         for rule in ["Library/Keychains", "Library/Preferences"] {
             XCTAssertNotNil(PathRules.protectedContentsReason([String(rule.split(separator: "/")[0]).lowercased()]), rule)

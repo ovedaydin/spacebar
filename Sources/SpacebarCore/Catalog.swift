@@ -442,21 +442,17 @@ public extension CleanCategory {
         safety: .review, mode: .trash, needsFullDiskAccess: false, onDemand: true, owners: []
     ) { context in
         let threshold: Int64 = 500 * 1024 * 1024
-        let keys: [URLResourceKey] = [.isRegularFileKey, .totalFileAllocatedSizeKey, .contentModificationDateKey]
-        guard let walker = fm.enumerator(at: context.home, includingPropertiesForKeys: keys,
-                                         options: [.skipsHiddenFiles, .skipsPackageDescendants],
-                                         errorHandler: { _, _ in true }) else { return [] }
+        let lock = NSLock()
         var found: [Candidate] = []
-        while let url = walker.nextObject() as? URL {
-            if context.cancel?.isCancelled == true { break }
-            if walker.level == 1 && url.lastPathComponent == "Library" {
-                walker.skipDescendants()
-                continue
+        FolderWalk.walk(context.home, cancel: context.cancel) { folder in
+            let large = folder.entries.filter { $0.kind == .file && !$0.isHidden && $0.allocated >= threshold }.map { file in
+                Candidate(url: folder.url(file), date: file.modified,
+                          detail: folder.path.replacingOccurrences(of: context.home.path, with: "~"), knownSize: file.allocated)
             }
-            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true,
-                  let size = values.totalFileAllocatedSize, Int64(size) >= threshold else { continue }
-            let folder = url.deletingLastPathComponent().path.replacingOccurrences(of: context.home.path, with: "~")
-            found.append(Candidate(url: url, date: values.contentModificationDate, detail: folder, knownSize: Int64(size)))
+            if !large.isEmpty { lock.withLock { found += large } }
+            return folder.entries.filter {
+                $0.kind == .folder && !$0.isHidden && !(folder.depth == 0 && $0.name == "Library") && !FolderWalk.isPackage($0, in: folder)
+            }
         }
         return found
     }

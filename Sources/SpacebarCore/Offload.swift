@@ -71,8 +71,8 @@ public enum Offload {
     }
 
     /// Throws `.mismatch` unless both trees have the same files with the same bytes.
-    /// Hidden files count; names in `ignoring` don't.
-    public static func verify(_ original: URL, _ copy: URL, ignoring: Set<String> = []) throws {
+    /// Hidden files count.
+    public static func verify(_ original: URL, _ copy: URL) throws {
         let fm = FileManager.default
         var isFolder: ObjCBool = false
         guard fm.fileExists(atPath: original.path, isDirectory: &isFolder) else { throw Failure.mismatch(original.lastPathComponent) }
@@ -83,8 +83,7 @@ public enum Offload {
         // Relative paths straight from the file system, whatever form the roots' paths take.
         func listing(_ root: URL) throws -> [String: Bool] {
             var entries: [String: Bool] = [:]
-            for relative in try fm.subpathsOfDirectory(atPath: root.path)
-            where !ignoring.contains((relative as NSString).lastPathComponent) {
+            for relative in try fm.subpathsOfDirectory(atPath: root.path) {
                 var isDirectory: ObjCBool = false
                 let path = root.appendingPathComponent(relative).path
                 // Symlinks count as files (compared by target below), not followed.

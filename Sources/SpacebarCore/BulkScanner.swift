@@ -33,25 +33,25 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
     }
 
     // sys/attr.h, sys/stat.h. Defined here because some don't import into Swift as UInt32.
-    private static let cmnReturnedAttrs: UInt32 = 0x8000_0000
-    private static let cmnName: UInt32 = 0x0000_0001
-    private static let cmnDevID: UInt32 = 0x0000_0002
-    private static let cmnObjType: UInt32 = 0x0000_0008
-    private static let cmnModTime: UInt32 = 0x0000_0400
-    private static let cmnFlags: UInt32 = 0x0004_0000
-    private static let cmnFileID: UInt32 = 0x0200_0000
-    private static let cmnError: UInt32 = 0x2000_0000
-    private static let fileLinkCount: UInt32 = 0x0000_0001
-    private static let fileAllocSize: UInt32 = 0x0000_0004
-    private static let objTypeReg: UInt32 = 1 // VREG
-    private static let objTypeDir: UInt32 = 2 // VDIR
-    private static let cmnExtFlags: UInt32 = 0x0000_0200 // ATTR_CMNEXT_EXT_FLAGS (forkattr + FSOPT_ATTR_CMN_EXTENDED)
-    private static let cmnExtPrivateSize: UInt32 = 0x0000_0008
-    private static let cmnExtCloneID: UInt32 = 0x0000_0100
-    private static let optionExtended: UInt64 = 0x0000_0020 // FSOPT_ATTR_CMN_EXTENDED
-    private static let efMayShareBlocks: UInt64 = 0x1
-    private static let sfFirmlink: UInt32 = 0x0080_0000
-    private static let sfDataless: UInt32 = 0x4000_0000
+    static let cmnReturnedAttrs: UInt32 = 0x8000_0000
+    static let cmnName: UInt32 = 0x0000_0001
+    static let cmnDevID: UInt32 = 0x0000_0002
+    static let cmnObjType: UInt32 = 0x0000_0008
+    static let cmnModTime: UInt32 = 0x0000_0400
+    static let cmnFlags: UInt32 = 0x0004_0000
+    static let cmnFileID: UInt32 = 0x0200_0000
+    static let cmnError: UInt32 = 0x2000_0000
+    static let fileLinkCount: UInt32 = 0x0000_0001
+    static let fileAllocSize: UInt32 = 0x0000_0004
+    static let objTypeReg: UInt32 = 1 // VREG
+    static let objTypeDir: UInt32 = 2 // VDIR
+    static let cmnExtFlags: UInt32 = 0x0000_0200 // ATTR_CMNEXT_EXT_FLAGS (forkattr + FSOPT_ATTR_CMN_EXTENDED)
+    static let cmnExtPrivateSize: UInt32 = 0x0000_0008
+    static let cmnExtCloneID: UInt32 = 0x0000_0100
+    static let optionExtended: UInt64 = 0x0000_0020 // FSOPT_ATTR_CMN_EXTENDED
+    static let efMayShareBlocks: UInt64 = 0x1
+    static let sfFirmlink: UInt32 = 0x0080_0000
+    static let sfDataless: UInt32 = 0x4000_0000
 
     private struct WorkItem {
         let path: String
@@ -277,7 +277,7 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
         }
     }
 
-    private static func seconds(_ time: timespec) -> TimeInterval {
+    static func seconds(_ time: timespec) -> TimeInterval {
         TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1e9
     }
 

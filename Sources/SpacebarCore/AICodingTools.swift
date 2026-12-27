@@ -176,7 +176,7 @@ struct AICodingTools {
 public extension CleanCategory {
     static let aiCodingTools = CleanCategory(
         id: "aitools", name: String(localized: "AI Coding Tools"), icon: "terminal",
-        summary: String(localized: "What Claude Code, Codex and Antigravity leave behind. Suggested: scratch files, temporary copies and logs idle for a week, and old Claude Code versions. Conversations are listed for you to review. Settings, sign-ins and memories are never listed."),
+        summary: String(localized: "What Claude Code, Codex and Antigravity leave behind. Suggested: temporary files idle for a week and old Claude Code versions. Conversations are for you to review. Settings and memories are never listed."),
         safety: .review, mode: .trash, needsFullDiskAccess: false, onDemand: false, owners: []
     ) { context in
         AICodingTools(home: context.home) { context.engine.measure($0, cancel: context.cancel) }.candidates()
