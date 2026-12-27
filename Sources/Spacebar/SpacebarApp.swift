@@ -127,6 +127,7 @@ enum Preferences {
     static let onboardingPage = "onboardingPage"
     static let forgottenReminders = "forgottenReminders"
     static let weeklySummary = "weeklySummary"
+    static let spaceMode = "spaceMode"
 
     static func register() {
         UserDefaults.standard.register(defaults: [showMenuBar: true, lowDiskAlerts: true, lowDiskThresholdGB: 10,

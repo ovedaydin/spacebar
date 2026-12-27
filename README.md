@@ -21,6 +21,7 @@
 - **Remembers results.** The last scan is shown immediately at launch and refreshed in the background.
 - **Cleanup.** Finds app caches, logs, Xcode data, package-manager caches, the Trash, old downloads, large files, iPhone backups, Mail attachments, and macOS installers.
 - **Safe by design.** You review everything first. "Review" categories are never preselected. Most Apple caches are left alone, apps that are running are skipped, and every removal is logged.
+- **Space Mode (optional).** Turn it on in Settings to clean like a game: your disk is the sun, cleanup categories are planets, and you target the junk orbiting them in 3D. Same rules, same confirmation, and Reduce Motion, VoiceOver and the keyboard all work.
 - **Fast and accurate.** A parallel `getattrlistbulk` scanner that is about 4× faster than `du`, with matching totals (see [Benchmarks](#benchmarks)).
 - **Private.** No network access, no telemetry, no accounts.
 - **In your language.** English, Turkish, Spanish and German, with VoiceOver labels and keyboard navigation.
