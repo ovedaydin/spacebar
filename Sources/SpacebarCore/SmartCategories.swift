@@ -792,7 +792,7 @@ public extension CleanCategory {
         if let verbose = DockerCLI.verbose() {
             itemized = ["Images", "Local Volumes"]
             for image in verbose.images where image.unique > 0 {
-                let name = image.name ?? String(localized: "Untagged image \(image.id.dropFirst(7).prefix(12))")
+                let name = image.name ?? String(localized: "Untagged image \(String(image.id.dropFirst(7).prefix(12)))")
                 let unused = image.containers == 0
                 perItem.append(Candidate(url: URL(string: "docker://image/\(image.id)")!, name: name,
                                          detail: String(localized: "Image · created \(image.created)") + (unused ? "" : " · " + String(localized: "used by \(image.containers) containers")),
