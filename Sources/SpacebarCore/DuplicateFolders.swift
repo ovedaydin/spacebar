@@ -62,10 +62,16 @@ enum DuplicateFolders {
         let homePath = home.path
         var groups: [Group] = []
         var reported: [String] = []
-        // Largest first, so a duplicate folder's subfolders aren't reported again.
-        for members in bySignature.values.filter({ $0.count > 1 }).sorted(by: { $0[0].size > $1[0].size }) {
+        // Largest first, so a duplicate folder's subfolders aren't reported again. A folder holding only
+        // another folder is as large as that one: then the outer one (shorter path) goes first.
+        func order(_ members: [(url: URL, size: Int64)]) -> (Int64, Int) { (-members[0].size, members.map(\.url.path.count).min() ?? 0) }
+        for members in bySignature.values.filter({ $0.count > 1 }).sorted(by: { order($0) < order($1) }) {
             if cancel?.isCancelled == true { break }
-            let fresh = members.filter { member in !reported.contains { member.url.path.hasPrefix($0 + "/") || member.url.path == $0 } }
+            let fresh = members.filter { member in
+                let path = member.url.path
+                // Under a reported folder, or around one of the same size (larger ones came earlier).
+                return !reported.contains { path == $0 || path.hasPrefix($0 + "/") || $0.hasPrefix(path + "/") }
+            }
             guard fresh.count > 1 else { continue }
             // Same names and sizes can still differ in content: split into truly identical clusters.
             var clusters: [[URL]] = []

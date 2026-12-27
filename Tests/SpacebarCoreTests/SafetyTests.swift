@@ -50,6 +50,22 @@ final class SafetyTests: XCTestCase {
         XCTAssertFalse(DuplicateFolders.sameContents(a, b))
     }
 
+    /// A folder holding only another folder is the same size: both would count the same space twice.
+    func testNestedDuplicateFoldersCountOnce() throws {
+        let fixture = try Fixture()
+        // A long name inside one copy, a deep path to the other.
+        for copy in ["one", "two/some/deeper/place"] { try fixture.file("\(copy)/roads/a/b/c/data", bytes: 3_000_000) }
+        for _ in 0..<5 {
+            let groups = DuplicateFolders.find(home: fixture.root, minSize: 1_000_000)
+            XCTAssertEqual(groups.count, 1)
+            XCTAssertEqual(groups.first?.keep.lastPathComponent, "one", "the outermost folder")
+        }
+        // A third copy of only the inner folder, with a shorter path than the others.
+        try fixture.file("r/a/b/c/data", bytes: 3_000_000)
+        let paths = DuplicateFolders.find(home: fixture.root, minSize: 1_000_000).flatMap { [$0.keep.path] + $0.copies.map(\.url.path) }
+        for path in paths { XCTAssertFalse(paths.contains { $0.hasPrefix(path + "/") }, path) }
+    }
+
     func testFolderWalkSeesWhatFileManagerSees() throws {
         let fixture = try Fixture()
         for index in 0..<300 { try fixture.file("many/file \(index) ü", bytes: index) }
