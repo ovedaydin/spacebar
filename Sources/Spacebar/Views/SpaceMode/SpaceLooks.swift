@@ -47,6 +47,7 @@ struct SpaceLook: Equatable {
         "apps": SpaceLook(surface: .rock, a: [0.28, 0.36, 0.26], b: [0.50, 0.58, 0.38], c: [0.20, 0.22, 0.18], air: [0.30, 0.46, 0.28]),
         "duplicates": SpaceLook(surface: .gas, a: [0.60, 0.62, 0.30], b: [0.84, 0.82, 0.54], c: [0.40, 0.46, 0.20], air: [0.56, 0.60, 0.30]),
         "devtools": SpaceLook(surface: .lava, a: [0.05, 0.07, 0.11], b: [0.15, 0.18, 0.26], c: [0.16, 0.62, 1.0], air: [0.16, 0.46, 0.90]),
+        "aitools": SpaceLook(surface: .lava, a: [0.08, 0.04, 0.12], b: [0.22, 0.13, 0.30], c: [0.85, 0.35, 1.0], air: [0.55, 0.24, 0.85]),
         "projects": SpaceLook(surface: .ice, a: [0.42, 0.36, 0.56], b: [0.74, 0.68, 0.86], c: [0.24, 0.14, 0.44], air: [0.46, 0.36, 0.80]),
         "leftovers": SpaceLook(surface: .rock, a: [0.34, 0.20, 0.26], b: [0.56, 0.38, 0.42], c: [0.20, 0.12, 0.16], air: [0.42, 0.22, 0.30]),
     ]

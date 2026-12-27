@@ -82,11 +82,47 @@ enum AppDefaults {
         ? .standard : UserDefaults(suiteName: bundleID) ?? .standard
 }
 
+/// What Spacebar itself moved to the Trash. Changed from several threads, so one queue owns the file.
 enum TrashLedger {
+    typealias Entry = ScanCache.TrashLedger.Entry
+    private static let queue = DispatchQueue(label: "Spacebar.TrashLedger")
+
     static func record(_ items: [Cleaner.TrashedItem]) {
         guard !items.isEmpty else { return }
-        var ledger = ScanCache.loadLedger()
-        ledger.entries += items.map { .init(path: $0.url.path, bytes: $0.bytes, date: Date()) }
-        ScanCache.save(ledger)
+        update { $0 += items.map { .init(path: $0.url.path, bytes: $0.bytes, date: Date()) } }
+    }
+
+    /// Items trashed before `cutoff` that are still the ones Spacebar put there.
+    static func items(before cutoff: Date = .distantFuture) -> [(url: URL, bytes: Int64)] {
+        queue.sync { ScanCache.loadLedger().entries }.filter { $0.date < cutoff && isUnchanged($0) }
+            .map { (url: URL(fileURLWithPath: $0.path), bytes: $0.bytes) }
+    }
+
+    /// Drops entries whose item was deleted, put back or replaced.
+    static func forget(_ paths: [String]) {
+        let gone = Set(paths)
+        update { $0.removeAll { gone.contains($0.path) } }
+    }
+
+    /// Drops entries from before `cutoff` that no longer match what's in the Trash.
+    static func prune(before cutoff: Date) {
+        update { $0.removeAll { $0.date < cutoff && !isUnchanged($0) } }
+    }
+
+    /// False when the item is gone, or when something else took its name later: put back and trashed
+    /// again in Finder, or another file with the same name. That one isn't Spacebar's to delete.
+    static func isUnchanged(_ entry: Entry) -> Bool {
+        guard let values = try? URL(fileURLWithPath: entry.path).resourceValues(forKeys: [.addedToDirectoryDateKey]) else { return false }
+        guard let added = values.addedToDirectoryDate else { return true } // not recorded on this file system
+        return added <= entry.date.addingTimeInterval(60)
+    }
+
+    private static func update(_ change: (inout [Entry]) -> Void) {
+        queue.sync {
+            var ledger = ScanCache.loadLedger()
+            let count = ledger.entries.count
+            change(&ledger.entries)
+            if ledger.entries.count != count { ScanCache.save(ledger) }
+        }
     }
 }

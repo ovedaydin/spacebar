@@ -71,6 +71,7 @@ public enum Offload {
     }
 
     /// Throws `.mismatch` unless both trees have the same files with the same bytes.
+    /// Hidden files count.
     public static func verify(_ original: URL, _ copy: URL) throws {
         let fm = FileManager.default
         var isFolder: ObjCBool = false
@@ -80,9 +81,9 @@ public enum Offload {
             return
         }
         // Relative paths straight from the file system, whatever form the roots' paths take.
-        func listing(_ root: URL) -> [String: Bool] {
+        func listing(_ root: URL) throws -> [String: Bool] {
             var entries: [String: Bool] = [:]
-            for relative in (try? fm.subpathsOfDirectory(atPath: root.path)) ?? [] {
+            for relative in try fm.subpathsOfDirectory(atPath: root.path) {
                 var isDirectory: ObjCBool = false
                 let path = root.appendingPathComponent(relative).path
                 // Symlinks count as files (compared by target below), not followed.
@@ -91,7 +92,7 @@ public enum Offload {
             }
             return entries
         }
-        let a = listing(original), b = listing(copy)
+        let a = try listing(original), b = try listing(copy)
         guard a == b else {
             let missing = Set(a.keys).symmetricDifference(b.keys).sorted().first ?? ""
             throw Failure.mismatch(missing)
@@ -115,10 +116,14 @@ public enum Offload {
         let left = try FileHandle(forReadingFrom: a), right = try FileHandle(forReadingFrom: b)
         defer { try? left.close(); try? right.close() }
         while true {
-            let chunkA = try left.read(upToCount: 1 << 20) ?? Data()
-            let chunkB = try right.read(upToCount: 1 << 20) ?? Data()
-            if chunkA != chunkB { return false }
-            if chunkA.isEmpty { return true }
+            // Drained per chunk, or comparing a large file keeps all of it in memory.
+            let result: Bool? = try autoreleasepool {
+                let chunkA = try left.read(upToCount: 1 << 20) ?? Data()
+                let chunkB = try right.read(upToCount: 1 << 20) ?? Data()
+                if chunkA != chunkB { return false }
+                return chunkA.isEmpty ? true : nil
+            }
+            if let result { return result }
         }
     }
 

@@ -42,16 +42,21 @@ public struct InstalledAppsIndex: Sendable {
     }
 
     public let apps: [App]
+    /// Spotlight answered, so apps outside the Applications folders are known too.
+    let complete: Bool
     let bundleIDs: Set<String>
     let vendors: Set<String>
     let names: [String]
 
     public static func current() -> InstalledAppsIndex {
         var urls = Set<URL>()
+        var complete = false
         if let data = runCommand("/usr/bin/mdfind", ["kMDItemContentType == 'com.apple.application-bundle'"], timeout: 15) {
             for line in String(decoding: data, as: UTF8.self).split(separator: "\n") where line.hasSuffix(".app") {
                 urls.insert(URL(fileURLWithPath: String(line)))
             }
+            // Every Mac has apps: an empty answer means Spotlight is off or still indexing.
+            complete = !urls.isEmpty
         }
         for url in standardAppURLs() { urls.insert(url) }
 
@@ -61,11 +66,12 @@ public struct InstalledAppsIndex: Sendable {
             let name = (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? url.deletingPathExtension().lastPathComponent
             apps.append(App(url: url, bundleID: id, name: name))
         }
-        return InstalledAppsIndex(apps: apps)
+        return InstalledAppsIndex(apps: apps, complete: complete)
     }
 
-    init(apps: [App]) {
+    init(apps: [App], complete: Bool = true) {
         self.apps = apps
+        self.complete = complete
         bundleIDs = Set(apps.map { $0.bundleID.lowercased() })
         vendors = Set(apps.compactMap { Self.vendor($0.bundleID) })
         names = apps.flatMap { [$0.name, $0.url.deletingPathExtension().lastPathComponent] }.map(Self.squash)
@@ -182,22 +188,10 @@ public enum DuplicateFinder {
     }
 
     static func hash(_ url: URL, partial: Bool) -> Data? {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
         var hasher = SHA256()
-        let chunk = 1 << 20
-        if partial {
-            guard let head = try? handle.read(upToCount: 64 * 1024) else { return nil }
-            hasher.update(data: head)
-            if let end = try? handle.seekToEnd(), end > 128 * 1024 {
-                try? handle.seek(toOffset: end - 64 * 1024)
-                if let tail = try? handle.read(upToCount: 64 * 1024) { hasher.update(data: tail) }
-            }
-        } else {
-            while let data = try? handle.read(upToCount: chunk), !data.isEmpty {
-                hasher.update(data: data)
-            }
-        }
+        let complete = partial ? FileContents.readEnds(url.path) { hasher.update(bufferPointer: $0) }
+            : FileContents.read(url.path) { hasher.update(bufferPointer: $0) }
+        guard complete else { return nil } // a read error partway: not a hash of the whole file
         return Data(hasher.finalize())
     }
 
@@ -228,46 +222,51 @@ public enum DuplicateFinder {
         return (inDownloads, file.url.pathComponents.count, file.created ?? .distantFuture)
     }
 
+    /// Files with the same hash, in groups of two or more. Files that can't be read are left out:
+    /// nothing is known about their contents, so they're never called identical.
+    static func identical(_ files: [File], partial: Bool) -> [[File]] {
+        var groups: [Data: [File]] = [:]
+        for (file, hash) in zip(files, ResourceBudget.map(files) { hash($0.url, partial: partial) }) {
+            if let hash { groups[hash, default: []].append(file) }
+        }
+        return groups.values.filter { $0.count > 1 }
+    }
+
     static func find(home: URL, minSize: Int64, cancel: CancelToken?) -> [(keep: File, copies: [File])] {
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .isDirectoryKey, .isPackageKey,
-                                          .fileResourceIdentifierKey, .creationDateKey]
         // Build output and dependencies: copies there are expected and deleting them breaks builds.
         let skippedFolders: Set<String> = ["node_modules", ".git", "Library", ".Trash", "Pods", "DerivedData",
                                            "platforms", "target", "build", ".build", "dist", "vendor", "venv",
                                            ".venv", "bower_components", "site-packages"]
         let skippedExtensions: Set<String> = ["framework", "xcframework", "bundle", "xcarchive", "lproj"]
-        guard let walker = fm.enumerator(at: home, includingPropertiesForKeys: Array(keys),
-                                         options: [.skipsHiddenFiles, .skipsPackageDescendants],
-                                         errorHandler: { _, _ in true }) else { return [] }
+        struct Inode: Hashable { let device: Int32, inode: UInt64 }
+        let lock = NSLock()
         var bySize: [Int64: [File]] = [:]
-        var seenInodes = Set<NSObject>()
-        while let url = walker.nextObject() as? URL {
-            if cancel?.isCancelled == true { return [] }
-            guard let values = try? url.resourceValues(forKeys: keys) else { continue }
-            if values.isDirectory == true {
-                if skippedFolders.contains(url.lastPathComponent) || skippedExtensions.contains(url.pathExtension) {
-                    walker.skipDescendants()
+        var seenInodes = Set<Inode>()
+        FolderWalk.walk(home, cancel: cancel) { folder in
+            let files = folder.entries.filter { $0.kind == .file && !$0.isHidden && $0.size >= minSize && !$0.isCloudOnly }
+            if !files.isEmpty {
+                lock.withLock {
+                    // Hard links are the same file, not a duplicate.
+                    for file in files where file.links < 2 || seenInodes.insert(Inode(device: file.device, inode: file.inode)).inserted {
+                        bySize[file.size, default: []].append(File(url: folder.url(file), size: file.allocated, created: file.created))
+                    }
                 }
-                continue
             }
-            guard values.isRegularFile == true, let size = values.fileSize, Int64(size) >= minSize else { continue }
-            // Hard links are the same file, not a duplicate.
-            if let id = values.fileResourceIdentifier as? NSObject, !seenInodes.insert(id).inserted { continue }
-            var st = stat()
-            guard lstat(url.path, &st) == 0, st.st_flags & 0x4000_0000 == 0 else { continue } // skip iCloud-only
-            bySize[Int64(size), default: []].append(File(url: url, size: Int64(st.st_blocks) * 512, created: values.creationDate))
+            return folder.entries.filter {
+                $0.kind == .folder && !$0.isHidden && !skippedFolders.contains($0.name)
+                    && !skippedExtensions.contains(($0.name as NSString).pathExtension) && !FolderWalk.isPackage($0, in: folder)
+            }
         }
 
         var repositories = RepositoryLookup()
         var groups: [(keep: File, copies: [File])] = []
-        for (_, files) in bySize where files.count > 1 {
+        // Files in a code repository belong to that project and are never offered: if all of them are, don't read any.
+        for (_, files) in bySize where files.count > 1 && files.contains(where: { !repositories.contains($0.url) }) {
             if cancel?.isCancelled == true { return [] }
-            for partialGroup in Dictionary(grouping: files, by: { hash($0.url, partial: true) }).values
-            where partialGroup.count > 1 {
-                for group in Dictionary(grouping: partialGroup, by: { hash($0.url, partial: false) }).values
-                where group.count > 1 {
-                    let sorted = group.sorted { keeperScore($0, home: home.path) < keeperScore($1, home: home.path) }
-                    // Files in a code repository belong to that project: never offer them for deletion.
+            for partialGroup in identical(files, partial: true) {
+                for group in identical(partialGroup, partial: false) {
+                    let sorted = group.sorted { $0.url.path < $1.url.path }
+                        .sorted { keeperScore($0, home: home.path) < keeperScore($1, home: home.path) }
                     let copies = sorted.dropFirst().filter { !repositories.contains($0.url) }
                     if !copies.isEmpty { groups.append((sorted[0], Array(copies))) }
                 }
@@ -475,7 +474,7 @@ public extension CleanCategory {
                 // either disposable web/window state, or hasn't changed in 90 days.
                 let lastChange = modified(entry)
                 let disposable = ["Saved Application State", "HTTPStorages", "WebKit"].contains(source)
-                let suggested = isBundleID && (disposable || (lastChange ?? .distantFuture) < daysAgo(90))
+                let suggested = index.complete && isBundleID && (disposable || (lastChange ?? .distantFuture) < daysAgo(90))
                 let why = !isBundleID ? String(localized: "matched by name only, so review it")
                     : suggested ? String(localized: "no installed app has this ID") : String(localized: "changed recently, so review it")
                 result.append(Candidate(url: entry, name: name, date: lastChange,
@@ -558,34 +557,37 @@ public extension CleanCategory {
             ".next": ["next.config.js", "next.config.mjs", "next.config.ts"], ".dart_tool": ["pubspec.yaml"],
         ]
         let allowedHidden: Set<String> = [".gradle", ".build", ".venv", ".next", ".dart_tool"]
-        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
-        guard let walker = fm.enumerator(at: context.home, includingPropertiesForKeys: keys,
-                                         options: [.skipsPackageDescendants], errorHandler: { _, _ in true }) else { return [] }
         let home = context.home.path
+        let lock = NSLock()
         var result: [Candidate] = []
-        while let url = walker.nextObject() as? URL {
-            if context.cancel?.isCancelled == true { break }
-            let name = url.lastPathComponent
-            guard (try? url.resourceValues(forKeys: Set(keys)))?.isDirectory == true else { continue }
-            if walker.level == 1 && (name == "Library" || name == ".Trash") { walker.skipDescendants(); continue }
-            if name.hasPrefix(".") && !allowedHidden.contains(name) { walker.skipDescendants(); continue }
-            guard let markers = artifacts[name] else { continue }
-            let project = url.deletingLastPathComponent()
-            guard markers.contains(where: { fm.fileExists(atPath: project.appendingPathComponent($0).path) }) else { continue }
-            walker.skipDescendants()
-
-            // Project activity: newest change among its own top-level entries and git index.
-            var latest = modified(project.appendingPathComponent(".git/index"))
-            for entry in children(project) where artifacts[entry.lastPathComponent] == nil {
-                if let date = modified(entry), date > (latest ?? .distantPast) { latest = date }
+        FolderWalk.walk(context.home, cancel: context.cancel) { folder in
+            let names = Set(folder.entries.map(\.name))
+            let output = folder.entries.filter { entry in
+                entry.kind == .folder && artifacts[entry.name]?.contains(where: names.contains) == true
             }
-            let inactive = (latest ?? .distantPast) < daysAgo(90)
-            let projectPath = project.path.replacingOccurrences(of: home, with: "~")
-            result.append(Candidate(url: url, name: "\(project.lastPathComponent) › \(name)",
-                                    detail: String(localized: "\(projectPath) · project changed \(relative(latest))"),
-                                    lastUsed: latest, suggested: inactive ? true : nil))
+            if !output.isEmpty {
+                // Project activity: newest change among its own top-level entries and git index.
+                var dates = folder.entries.filter { artifacts[$0.name] == nil }.compactMap(\.modified)
+                if let index = modified(folder.url.appendingPathComponent(".git/index")) { dates.append(index) }
+                let latest = dates.max()
+                let inactive = (latest ?? .distantPast) < daysAgo(90)
+                let projectPath = folder.path.replacingOccurrences(of: home, with: "~")
+                let found = output.map { entry in
+                    Candidate(url: folder.url(entry), name: "\(folder.url.lastPathComponent) › \(entry.name)",
+                              detail: String(localized: "\(projectPath) · project changed \(relative(latest))"),
+                              lastUsed: latest, suggested: inactive ? true : nil)
+                }
+                lock.withLock { result += found }
+            }
+            let taken = Set(output.map(\.name))
+            return folder.entries.filter { entry in
+                entry.kind == .folder && !taken.contains(entry.name)
+                    && !(folder.depth == 0 && (entry.name == "Library" || entry.name == ".Trash"))
+                    && !(entry.name.hasPrefix(".") && !allowedHidden.contains(entry.name)) && !FolderWalk.isPackage(entry, in: folder)
+            }
         }
-        return result
+        // The walk has no fixed order; space shared between projects goes to the first one listed.
+        return result.sorted { $0.url.path < $1.url.path }
     }
 
     static let mail = CleanCategory(

@@ -52,7 +52,11 @@ public enum AppFootprint {
         let id = bundleID.lowercased()
         if lowerName == id || lowerName.hasPrefix(id + ".") { return true }      // com.x.app, com.x.app.plist, .savedState…
         if folder == "Group Containers" { return lowerName.hasSuffix("." + id) || lowerName.contains("." + id + ".") }
-        if folder == "LaunchAgents" { return lowerName.hasPrefix(id) && lowerName.hasSuffix(".plist") }
+        // "com.x.app-helper.plist" is this app's; "com.x.apple.plist" is another app's.
+        if folder == "LaunchAgents" {
+            return lowerName.hasPrefix(id) && lowerName.hasSuffix(".plist")
+                && !(lowerName.dropFirst(id.count).first.map { $0.isLetter || $0.isNumber } ?? true)
+        }
         if folder == "Application Support" || folder == "Logs" {
             return appName.count >= 3 && lowerName == appName.lowercased()
         }

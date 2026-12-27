@@ -3,7 +3,7 @@ import Foundation
 
 /// Whole folders that are copies of each other (old project copies, "Photos (1)", backups of
 /// backups). Fingerprints are built bottom-up from names, sizes and subfolders; candidates are then
-/// checked file by file, and only space that deleting would really free counts (APFS clones don't).
+/// compared byte by byte, and only space that deleting would really free counts (APFS clones don't).
 enum DuplicateFolders {
     struct Group {
         let keep: URL
@@ -13,35 +13,51 @@ enum DuplicateFolders {
     static let skipped: Set<String> = ["Library", "node_modules", ".git", "Pods", "DerivedData", ".build", "build", "target"]
 
     static func find(home: URL, minSize: Int64 = 50_000_000, cancel: CancelToken? = nil) -> [Group] {
+        // List everything first (in parallel), then fingerprint in memory.
+        struct Child { let name: String, isFolder: Bool, size: Int64 }
+        let lock = NSLock()
+        var tree: [String: [Child]] = [:]
+        FolderWalk.walk(home, cancel: cancel) { folder in
+            var children: [Child] = []
+            var subfolders: [FolderEntry] = []
+            for entry in folder.entries where !entry.isHidden {
+                if entry.kind == .folder {
+                    guard !skipped.contains(entry.name), !FolderWalk.isPackage(entry, in: folder) else { continue }
+                    subfolders.append(entry)
+                    children.append(Child(name: entry.name, isFolder: true, size: 0))
+                } else if entry.kind != .link {
+                    children.append(Child(name: entry.name, isFolder: false, size: entry.size))
+                }
+            }
+            children.sort { $0.name < $1.name }
+            lock.withLock { tree[folder.path] = children }
+            return subfolders
+        }
+
         var bySignature: [Data: [(url: URL, size: Int64)]] = [:]
-        // Post-order walk: a folder's fingerprint covers its files (name and size) and its
-        // subfolders' fingerprints, so equal fingerprints mean equal trees.
-        func fingerprint(_ folder: URL, depth: Int) -> (Data, Int64)? {
-            if cancel?.isCancelled == true { return nil }
-            let keys: Set<URLResourceKey> = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .fileSizeKey]
-            guard let children = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys),
-                                                                               options: [.skipsHiddenFiles]) else { return nil }
+        // A folder's fingerprint covers its files (name and size) and its subfolders' fingerprints,
+        // so equal fingerprints mean equal trees.
+        func fingerprint(_ folder: String, depth: Int) -> (Data, Int64)? {
+            guard cancel?.isCancelled != true, let children = tree[folder] else { return nil }
             var hasher = SHA256()
             var total: Int64 = 0
-            for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-                guard let values = try? child.resourceValues(forKeys: keys), values.isSymbolicLink != true else { continue }
-                let name = child.lastPathComponent
-                if values.isDirectory == true && values.isPackage != true {
-                    if depth == 0 && name == "Library" || skipped.contains(name) { continue }
-                    guard let (sub, size) = fingerprint(child, depth: depth + 1) else { continue }
-                    hasher.update(data: Data("d:\(name):".utf8)); hasher.update(data: sub)
+            for child in children {
+                if child.isFolder {
+                    guard let (sub, size) = fingerprint(folder + "/" + child.name, depth: depth + 1) else { continue }
+                    hasher.update(data: Data("d:\(child.name):".utf8)); hasher.update(data: sub)
                     total += size
-                } else if values.isDirectory != true {
-                    let size = Int64(values.fileSize ?? 0)
-                    hasher.update(data: Data("f:\(name):\(size);".utf8))
-                    total += size
+                } else {
+                    hasher.update(data: Data("f:\(child.name):\(child.size);".utf8))
+                    total += child.size
                 }
             }
             let signature = Data(hasher.finalize())
-            if depth > 0 && total >= minSize { bySignature[signature, default: []].append((folder, total)) }
+            if depth > 0 && total >= minSize {
+                bySignature[signature, default: []].append((URL(fileURLWithPath: folder, isDirectory: true), total))
+            }
             return (signature, total)
         }
-        _ = fingerprint(home, depth: 0)
+        _ = fingerprint(home.path, depth: 0)
 
         let homePath = home.path
         var groups: [Group] = []
@@ -83,29 +99,54 @@ enum DuplicateFolders {
         return (inDownloads, url.pathComponents.count, looksLikeCopy)
     }
 
-    /// Every file with the same relative path has the same sampled contents (head, tail and size).
+    /// The same files with the same bytes, hidden ones included: a copy with its own .env, unpushed
+    /// commits or one extra file isn't a duplicate. Finder's .DS_Store doesn't count.
     static func sameContents(_ a: URL, _ b: URL) -> Bool {
-        guard let files = FileManager.default.subpaths(atPath: a.path) else { return false }
-        for relative in files where !relative.split(separator: "/").contains(where: { $0.hasPrefix(".") }) {
-            let left = a.appendingPathComponent(relative), right = b.appendingPathComponent(relative)
-            var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: left.path, isDirectory: &isDirectory) else { continue }
-            if isDirectory.boolValue { continue }
-            guard let x = DuplicateFinder.hash(left, partial: true), let y = DuplicateFinder.hash(right, partial: true), x == y else {
-                return false
+        let reader = FolderReader()
+        func listing(_ path: String) -> [FolderEntry]? {
+            reader.entries(path)?.filter { $0.name != ".DS_Store" }.sorted { $0.name < $1.name }
+        }
+        // Names, kinds and sizes first: most differences show without reading a file.
+        var files: [(a: String, b: String, size: Int64)] = []
+        var folders = [(a.path, b.path)]
+        while let (left, right) = folders.popLast() {
+            guard let x = listing(left), let y = listing(right), x.count == y.count else { return false }
+            for (one, two) in zip(x, y) {
+                guard one.name == two.name, one.kind == two.kind else { return false }
+                let paths = (left + "/" + one.name, right + "/" + two.name)
+                switch one.kind {
+                case .folder: folders.append(paths)
+                case .link:
+                    guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: paths.0),
+                          target == (try? FileManager.default.destinationOfSymbolicLink(atPath: paths.1)) else { return false }
+                case .file:
+                    guard one.size == two.size, !one.isCloudOnly, !two.isCloudOnly else { return false }
+                    // Untouched clones have the same contents by definition.
+                    if one.sharesBlocks, one.cloneID == two.cloneID, one.device == two.device { continue }
+                    files.append((paths.0, paths.1, one.size))
+                case .other: return false
+                }
             }
         }
-        return true
+        let lock = NSLock()
+        var same = true
+        _ = ResourceBudget.map(files) { file in
+            guard lock.withLock({ same }) else { return }
+            if !FileContents.areEqual(file.a, file.b, size: file.size) { lock.withLock { same = false } }
+        }
+        return same
     }
 
     /// What deleting the folder would free: each file's private blocks (clones share theirs).
     static func reclaimable(_ folder: URL) -> Int64 {
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .totalFileAllocatedSizeKey]
-        guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys)) else { return 0 }
+        let lock = NSLock()
         var total: Int64 = 0
-        while let url = walker.nextObject() as? URL {
-            guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true else { continue }
-            total += DuplicateFinder.reclaimableBytes(url.path, allocated: Int64(values.totalFileAllocatedSize ?? 0))
+        FolderWalk.walk(folder, cancel: nil) { folder in
+            let bytes = folder.entries.filter { $0.kind == .file }.reduce(Int64(0)) {
+                $0 + ($1.sharesBlocks ? DuplicateFinder.reclaimableBytes(folder.path($1), allocated: $1.allocated) : $1.allocated)
+            }
+            lock.withLock { total += bytes }
+            return folder.entries.filter { $0.kind == .folder }
         }
         return total
     }

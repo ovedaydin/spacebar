@@ -3106,6 +3106,28 @@
         }
       }
     },
+    "AI Coding Tools": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Programmierwerkzeuge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas de programación con IA"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapay Zekâ Kodlama Araçları"
+          }
+        }
+      }
+    },
     "Account type unknown, so it's kept": {
       "localizations": {
         "de": {
@@ -3482,6 +3504,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hiçbir öykünücünün kullanmadığı Android sistem görüntüleri, eski Android build-tools ve öykünücüleri, fazladan Xcode kopyaları, eski JetBrains IDE verileri, indirilmiş yapay zekâ modelleri, eski Homebrew sürümleri, sıkıştırılmaya değer git depoları ve büyük Git LFS önbellekleri. Kullandığınız Xcode ve kullanımdaki Homebrew sürümleri asla önerilmez. git gc ve git lfs prune Spacebar'ın içinde değil, Terminal'de çalışır."
+          }
+        }
+      }
+    },
+    "Antigravity conversation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity-Unterhaltung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación de Antigravity"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity konuşması"
+          }
+        }
+      }
+    },
+    "Antigravity log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity-Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro de Antigravity"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity günlüğü"
           }
         }
       }
@@ -5008,6 +5074,138 @@
         }
       }
     },
+    "Claude Code %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code %@"
+          }
+        }
+      }
+    },
+    "Claude conversation (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Unterhaltung (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación de Claude (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude konuşması (%@)"
+          }
+        }
+      }
+    },
+    "Claude debug log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Debug-Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro de depuración de Claude"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude hata ayıklama günlüğü"
+          }
+        }
+      }
+    },
+    "Claude scratch files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien von Claude"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos temporales de Claude"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude geçici dosyaları"
+          }
+        }
+      }
+    },
+    "Claude scratch files (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien von Claude (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos temporales de Claude (%@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude geçici dosyaları (%@)"
+          }
+        }
+      }
+    },
+    "Claude undo history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Rückgängig-Verlauf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial de deshacer de Claude"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude geri alma geçmişi"
+          }
+        }
+      }
+    },
     "Clean": {
       "localizations": {
         "de": {
@@ -5728,6 +5926,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başka bir hizmetle eşzamanlanan bulut depolama"
+          }
+        }
+      }
+    },
+    "Codex archived conversations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivierte Codex-Unterhaltungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversaciones archivadas de Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivlenmiş Codex konuşmaları"
+          }
+        }
+      }
+    },
+    "Codex conversations (%@-%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex-Unterhaltungen (%1$@-%2$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversaciones de Codex (%1$@-%2$@)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex konuşmaları (%1$@-%2$@)"
+          }
+        }
+      }
+    },
+    "Codex generated images": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Codex erzeugte Bilder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imágenes generadas con Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex ile oluşturulan görüntüler"
+          }
+        }
+      }
+    },
+    "Codex log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex-Protokoll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro de Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex günlüğü"
+          }
+        }
+      }
+    },
+    "Codex temporary files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien von Codex"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos temporales de Codex"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex geçici dosyaları"
           }
         }
       }
@@ -9623,6 +9931,28 @@
         }
       }
     },
+    "It changed since the last scan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit dem letzten Scan geändert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha cambiado desde el último análisis"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son taramadan beri değişti"
+          }
+        }
+      }
+    },
     "It has changes that aren't uploaded yet": {
       "localizations": {
         "de": {
@@ -12444,6 +12774,28 @@
         }
       }
     },
+    "Not a temporary folder of Claude Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein temporärer Ordner von Claude Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es una carpeta temporal de Claude Code"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code'un geçici klasörü değil"
+          }
+        }
+      }
+    },
     "Not an Android emulator": {
       "localizations": {
         "de": {
@@ -13248,6 +13600,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Masaüstü'ndeki eski ekran görüntüleri"
+          }
+        }
+      }
+    },
+    "Old version · replaced by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alte Version · ersetzt durch %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión antigua · sustituida por %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eski sürüm · yerini %@ aldı"
           }
         }
       }
@@ -17646,6 +18020,28 @@
         }
       }
     },
+    "Still running": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft noch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía en ejecución"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hâlâ çalışıyor"
+          }
+        }
+      }
+    },
     "Stopped containers": {
       "localizations": {
         "de": {
@@ -18104,6 +18500,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uygulamaların otomatik olarak yeniden oluşturduğu geçici dosyalar. Apple sistem önbelleklerinin çoğuna dokunulmaz, çünkü bazıları durum bilgisi tutar."
+          }
+        }
+      }
+    },
+    "Temporary · not used for a week or more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporär · seit mindestens einer Woche nicht benutzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporal · sin usar desde hace una semana o más"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçici · bir haftadır veya daha uzun süredir kullanılmadı"
+          }
+        }
+      }
+    },
+    "Temporary · used recently, a session may still need it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporär · kürzlich benutzt, eine Sitzung braucht es vielleicht noch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporal · usado hace poco, puede que una sesión aún lo necesite"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçici · yakın zamanda kullanıldı, bir oturumun hâlâ ihtiyacı olabilir"
           }
         }
       }
@@ -19470,6 +19910,28 @@
         }
       }
     },
+    "Used in the last day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am letzten Tag benutzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usado en el último día"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son bir gün içinde kullanıldı"
+          }
+        }
+      }
+    },
     "Used space": {
       "localizations": {
         "de": {
@@ -19784,6 +20246,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spacebar'a Hoş Geldiniz"
+          }
+        }
+      }
+    },
+    "What Claude Code, Codex and Antigravity leave behind. Suggested: temporary files idle for a week and old Claude Code versions. Conversations are for you to review. Settings and memories are never listed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Claude Code, Codex und Antigravity zurücklassen. Vorgeschlagen: seit einer Woche unbenutzte temporäre Dateien und alte Claude-Code-Versionen. Unterhaltungen sind zum Prüfen da. Einstellungen und Memorys werden nie gelistet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que dejan Claude Code, Codex y Antigravity. Se sugieren archivos temporales sin usar desde hace una semana y versiones antiguas de Claude Code. Las conversaciones son para que las revises. Los ajustes y memorias nunca se muestran."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code, Codex ve Antigravity'nin geride bıraktıkları. Önerilenler: bir haftadır kullanılmayan geçici dosyalar ve eski Claude Code sürümleri. Konuşmalar incelemeniz içindir. Ayarlar ve bellekler asla listelenmez."
           }
         }
       }
@@ -20574,6 +21058,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Belge klasörleriniz, parolalarınız, Mail, iCloud Drive, güvenlik anahtarlarınız ve çalışan uygulamalarınız asla silinmez."
+          }
+        }
+      }
+    },
+    "Your history · can't be reopened or resumed once removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Verlauf · kann nach dem Entfernen nicht mehr geöffnet oder fortgesetzt werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu historial · no se puede volver a abrir ni continuar una vez eliminado"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmişiniz · kaldırıldıktan sonra yeniden açılamaz veya sürdürülemez"
           }
         }
       }
