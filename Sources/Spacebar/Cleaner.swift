@@ -174,7 +174,7 @@ enum Cleaner {
             case .iCloudEvict: self = .evict
             case .androidEmulator(let ini): self = .trashEmulator(ini: ini)
             case .homebrewKeg: self = .delete
-            case .aiModel: self = .trash
+            case .aiModel, .aiToolTemp: self = .trash
             case .gitCompact: self = .gitGCInTerminal
             case .gitLFSPrune: self = .gitLFSPruneInTerminal
             case .messagesAttachments(let year, let days): self = .trashMessages(year: year, days: days)

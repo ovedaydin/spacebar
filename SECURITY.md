@@ -12,9 +12,12 @@ You'll get a reply within a few days.
 
 - **Every deletion is checked twice.** Paths are validated by `PathRules` when an item is listed and again right
   before removal. Protected locations (Keychains, Mail, Messages, iCloud Drive, standard folders, security keys,
-  the developer tools in use, Time Machine backups…) are refused.
+  the developer tools in use, Time Machine backups…) are refused, and so are folders that contain one.
+  Outside your home folder and other drives, only specific places are allowed, such as your own Claude Code session
+  folders in `/private/tmp`.
 - **Cached results are never acted on.** Results restored from the cache in `~/Library/Caches` are only shown
-  until a fresh scan confirms them.
+  until a fresh scan confirms them. Cleaning a category still showing them scans it again first and leaves out
+  anything that scan doesn't find.
 - **No confused-deputy tools.** Child processes inherit Spacebar's Full Disk Access, so external tools are run by
   absolute path with a clean environment. Tools outside the system's protected folders are only run after a
   code-signature check: `simctl` must be Apple's root-owned copy, `docker` must be signed by Docker, Inc.

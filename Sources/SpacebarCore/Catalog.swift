@@ -47,6 +47,8 @@ public enum ItemKind: Hashable, Sendable, Codable {
     case homebrewKeg
     /// A downloaded AI model folder (LM Studio).
     case aiModel
+    /// One session's folder in Claude Code's temporary folder (/private/tmp/claude-<user>).
+    case aiToolTemp
     /// A git repository to compact: `git gc` runs in Terminal, outside Spacebar's permissions.
     case gitCompact
     /// A repository's Git LFS cache (.git/lfs): `git lfs prune` runs in Terminal.
@@ -187,7 +189,7 @@ public struct CleanCategory: Identifiable, Sendable {
     public enum SortOrder: Sendable { case largestFirst, oldestFirst }
     public var group: Group { id.hasPrefix("rule-") ? .rules : Self.findSpaceIDs.contains(id) ? .findSpace : .cleanup }
     public var sortOrder: SortOrder { id == "apps" ? .oldestFirst : .largestFirst }
-    static let findSpaceIDs: Set<String> = ["browsers", "forgotten", "icloud", "devtools", "messages", "duplicates", "apps", "leftovers", "simulators", "docker",
+    static let findSpaceIDs: Set<String> = ["browsers", "forgotten", "icloud", "devtools", "aitools", "messages", "duplicates", "apps", "leftovers", "simulators", "docker",
                                             "snapshots", "projects", "mail", "photos"]
     /// For a user's rule: the folder it looks in (see `isAffected`).
     var watchedFolder: String? = nil
@@ -303,7 +305,7 @@ public extension CleanCategory {
     private static let cleanupList: [CleanCategory] = [appCaches, logs, xcode, developerCaches, trash,
                                                        xcodeArchives, iosBackups, installers, largeFiles]
     private static let findSpaceList: [CleanCategory] = [forgottenFiles, iCloudDownloads, unusedApps, browsers, simulators,
-                                                         developerTools, docker, snapshots, appLeftovers, mail, messages,
+                                                         developerTools, aiCodingTools, docker, snapshots, appLeftovers, mail, messages,
                                                          duplicates, similarPhotos, projectBuildFiles]
     static let all: [CleanCategory] = cleanupList + findSpaceList
 

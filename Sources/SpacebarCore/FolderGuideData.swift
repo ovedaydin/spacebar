@@ -3944,7 +3944,68 @@ enum FolderGuideData {
    "de": "Einstellungen, Memory-Dateien, Plugins und Sitzungsverläufe von Claude Code; die Verläufe wachsen mit der Nutzung."
   },
   "by": "Claude Code",
-  "safety": "review"
+  "safety": "review",
+  "category": "aitools"
+ },
+ {
+  "match": [
+   "~/.local/share/claude/versions"
+  ],
+  "title": {
+   "en": "Claude Code versions",
+   "tr": "Claude Code sürümleri",
+   "es": "Versiones de Claude Code",
+   "de": "Claude-Code-Versionen"
+  },
+  "what": {
+   "en": "The installed Claude Code version and older ones left by updates, about 300 MB each.",
+   "tr": "Yüklü Claude Code sürümü ve güncellemelerden kalan eskiler, her biri yaklaşık 300 MB.",
+   "es": "La versión instalada de Claude Code y las anteriores que dejan las actualizaciones, unos 300 MB cada una.",
+   "de": "Die installierte Claude-Code-Version und ältere, die Updates zurücklassen, je etwa 300 MB."
+  },
+  "by": "Claude Code",
+  "safety": "review",
+  "category": "aitools"
+ },
+ {
+  "match": [
+   "~/.codex"
+  ],
+  "title": {
+   "en": "Codex data",
+   "tr": "Codex verileri",
+   "es": "Datos de Codex",
+   "de": "Codex-Daten"
+  },
+  "what": {
+   "en": "Codex settings, sign-in, plugins, generated images and past conversations; conversations grow with use.",
+   "tr": "Codex ayarları, oturum bilgisi, eklentiler, oluşturulan görüntüler ve geçmiş konuşmalar; konuşmalar kullandıkça büyür.",
+   "es": "Ajustes, inicio de sesión, plugins, imágenes generadas y conversaciones de Codex; las conversaciones crecen con el uso.",
+   "de": "Einstellungen, Anmeldung, Plugins, erzeugte Bilder und Unterhaltungen von Codex; die Unterhaltungen wachsen mit der Nutzung."
+  },
+  "by": "Codex",
+  "safety": "review",
+  "category": "aitools"
+ },
+ {
+  "match": [
+   "~/.gemini"
+  ],
+  "title": {
+   "en": "Gemini and Antigravity data",
+   "tr": "Gemini ve Antigravity verileri",
+   "es": "Datos de Gemini y Antigravity",
+   "de": "Gemini- und Antigravity-Daten"
+  },
+  "what": {
+   "en": "Settings, sign-in, tools and past conversations of Antigravity and Gemini CLI.",
+   "tr": "Antigravity ve Gemini CLI ayarları, oturum bilgisi, araçları ve geçmiş konuşmaları.",
+   "es": "Ajustes, inicio de sesión, herramientas y conversaciones de Antigravity y Gemini CLI.",
+   "de": "Einstellungen, Anmeldung, Werkzeuge und Unterhaltungen von Antigravity und Gemini CLI."
+  },
+  "by": "Google Antigravity",
+  "safety": "review",
+  "category": "aitools"
  },
  {
   "match": [

@@ -26,7 +26,7 @@ struct FreeUpPlan {
 
     static let tiers: [String: Tier] = [
         "caches": .safe, "logs": .safe, "xcode": .safe, "devcaches": .safe, "trash": .safe,
-        "browsers": .rebuilt, "simulators": .rebuilt, "devtools": .rebuilt, "projects": .rebuilt, "icloud": .rebuilt,
+        "browsers": .rebuilt, "simulators": .rebuilt, "devtools": .rebuilt, "aitools": .rebuilt, "projects": .rebuilt, "icloud": .rebuilt,
         "leftovers": .glance, "forgotten": .glance, "duplicates": .glance, "installers": .glance, "archives": .glance,
     ]
 
