@@ -205,12 +205,20 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
     private func work(_ job: Job, cancel: CancelToken?) {
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: bufferSize, alignment: 16)
         defer { buffer.deallocate() }
+        var visited = 0
 
         job.cond.lock()
         while true {
             if cancel?.isCancelled == true {
                 job.stack.removeAll()
                 job.head = 0
+            }
+            visited += 1
+            if visited % 64 == 0 {
+                // Before taking a folder: the job's other threads wait for the ones taken.
+                job.cond.unlock()
+                ResourceBudget.yieldSlot()
+                job.cond.lock()
             }
             if let item = job.next(breadthFirst: breadthFirst) {
                 job.active += 1
@@ -257,7 +265,7 @@ public final class BulkScanner: SizeEngine, @unchecked Sendable {
                 job.cond.broadcast()
                 break
             } else {
-                job.cond.wait()
+                ResourceBudget.idle(job.cond)
             }
         }
         job.cond.unlock()

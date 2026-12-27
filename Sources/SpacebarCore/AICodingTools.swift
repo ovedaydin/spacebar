@@ -73,7 +73,7 @@ struct AICodingTools {
     /// "-Users-me-Documents-app" → "Documents-app": Claude names project folders after their path.
     private func projectName(_ folder: String) -> String {
         let prefix = String(home.path.map { $0.isLetter || $0.isNumber ? $0 : "-" }) + "-"
-        return folder.hasPrefix(prefix) ? String(folder.dropFirst(prefix.count)) : folder
+        return String((folder.hasPrefix(prefix) ? folder.dropFirst(prefix.count) : folder[...]).drop { $0 == "-" })
     }
 
     // MARK: Codex
